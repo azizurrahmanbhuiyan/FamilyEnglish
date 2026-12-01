@@ -31,9 +31,9 @@ class Base(TestCase):
 
 class PriceAndAccessTests(Base):
     def test_prices(self):
-        self.assertEqual(PLAN_PRICES_BDT[Plan.MONTHLY], 299)
-        self.assertEqual(PLAN_PRICES_BDT[Plan.HALF_YEAR], 1500)
-        self.assertEqual(PLAN_PRICES_BDT[Plan.YEAR], 2500)
+        self.assertEqual([PLAN_PRICES_BDT[p] for p in (Plan.MONTHLY, Plan.QUARTER, Plan.HALF_YEAR, Plan.YEAR)], [399, 999, 1799, 3200])
+        from core.models import PLAN_PRICES_USD
+        self.assertEqual([PLAN_PRICES_USD[p] for p in (Plan.MONTHLY, Plan.QUARTER, Plan.HALF_YEAR, Plan.YEAR)], [4, 10, 15, 32])
         self.assertFalse(self.family.has_full_access)
 
     def test_phonics_is_free(self):
@@ -51,7 +51,7 @@ class PriceAndAccessTests(Base):
                     reverse("practice:skill_practice", args=["speaking"])]:
             r = self.client.get(url)
             self.assertEqual(r.status_code, 402, url)
-            self.assertContains(r, "৳299", status_code=402)
+            self.assertContains(r, "৳399", status_code=402)
 
     def test_paying_opens_everything(self):
         Family.objects.filter(pk=self.family.pk).update(paid_until=date(2099, 1, 1))

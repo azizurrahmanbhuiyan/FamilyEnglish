@@ -6,6 +6,10 @@
 <h1 class="mt-1 font-display text-3xl font-bold sm:text-4xl"><span class="mr-1.5 text-brand-600">{% icon "compass" "ico" %}</span>{% tr "My course" "আমার কোর্স" %}</h1>
 <p class="mt-1 max-w-3xl text-stone-600">{% tr "Listening, Speaking, Reading, Writing and Grammar — each in Easy, Medium and Advanced. Every lesson has practice with instant mistake feedback and a self-test at the end." "শোনা, বলা, পড়া, লেখা ও ব্যাকরণ — প্রতিটি সহজ, মাঝারি ও উচ্চতর স্তরে। প্রতিটি পাঠে তাৎক্ষণিক ভুল-সংশোধনসহ অনুশীলন আর শেষে সেলফ-টেস্ট।" %}</p>
 
+<p class="mt-3 flex flex-wrap gap-2"><a href="{% url 'course:exams' %}" class="btn-ghost !py-1.5 text-sm">🏆 {% tr "Exam preparation: IELTS, PTE, TOEFL, Duolingo, Cambridge and more" "পরীক্ষার প্রস্তুতি: IELTS, PTE, TOEFL, Duolingo, Cambridge ও অন্যান্য" %}</a>
+<a href="{% url 'challenges:home' %}" class="btn-ghost !py-1.5 text-sm">🔥 {% tr "30-day challenges" "৩০ দিনের চ্যালেঞ্জ" %}</a>
+  <a href="{% url 'course:handbook' %}" class="btn-ghost !py-1.5 text-sm">📘 {% tr "Pronunciation handbook" "উচ্চারণ হ্যান্ডবুক" %}</a></p>
+
 {% if not test %}
 <section class="mt-6 overflow-hidden rounded-3xl bg-gradient-to-br from-violet-600 to-fuchsia-500 p-6 text-white sm:p-8">
   <p class="text-xs font-extrabold uppercase tracking-widest text-violet-100">🤖 {% tr "Start here" "এখান থেকে শুরু" %}</p>

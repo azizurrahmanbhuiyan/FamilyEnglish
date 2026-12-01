@@ -10,3 +10,6 @@ def all_lessons():
             yield mod.SKILL, lesson
     for skill, lesson in handbook.EXTRA:
         yield skill, lesson
+    from . import exams
+    for skill, lesson in exams.all_lessons():
+        yield skill, lesson

@@ -18,6 +18,7 @@ from practice import ai
 from studio import engine as E
 from studio.models import Attempt
 
+from . import smart
 from .content import roleplays as RP
 from .content import topics as T
 from .models import Article, TalkProfile, TalkSession
@@ -42,7 +43,7 @@ def ai_used_today(learner):
 
 
 def ai_ok(learner):
-    return ai.enabled() and ai_used_today(learner) < TALK_AI_DAILY
+    return ai.enabled() and ai_used_today(learner) < TALK_AI_DAILY and ai.family_left_today(learner) > 0
 
 
 def _count_ai(learner, session, what):
@@ -191,8 +192,11 @@ def _system(s, prof):
                 "Stay in your role and react naturally to what the learner says.")
     else:
         role = (f"You are {s.persona}, having a friendly spoken conversation. Topic: {s.setting}. "
-                "Show interest, share a short thought of your own sometimes, and ask one follow-up question each time.")
-    return (f"{role} The learner's level is {level} (1–5 scale: {prof.level}); use words and sentence length that suit "
+                "Show interest, share a short thought of your own sometimes, and ask one follow-up question each time. "
+                "If the learner moves to a different topic, happily follow them.")
+    return (f"{role} Listen closely: reply directly to exactly what the learner just said, picking up a detail from "
+            f"their words (a name, place, food, feeling) so they know you understood; if they ask you a question, answer it "
+            f"briefly first. Never ignore their message or read from a script. The learner's level is {level} (1–5 scale: {prof.level}); use words and sentence length that suit "
             f"this level. Reply in 1–3 short spoken sentences of natural British English, no lists, no emojis, and end with a "
             f"question so the learner keeps talking. {correct} "
             f"If the learner writes in Bangla or says they don't understand, explain more simply in English.")
@@ -234,6 +238,33 @@ def _scripted(s):
     return None
 
 
+def _limit_note(learner):
+    """Once a day, when the family's AI replies run out, say so kindly (Talk keeps working without AI)."""
+    if not ai.enabled() or ai_ok(learner):
+        return ""
+    from django.core.cache import cache
+    key = f"talk-ai-note:{learner.pk}:{timezone.localdate()}"
+    if cache.get(key):
+        return ""
+    cache.set(key, 1, 60 * 60 * 26)
+    return ("Today's smart AI replies are used up for your family — they come back tomorrow morning. "
+            "Keep talking: I'm still listening and replying! / আজকের AI উত্তর শেষ, কাল সকালে আবার পাবেন। কথা চালিয়ে যান!")
+
+
+def _listening_reply(s, text):
+    """No AI: react to what the learner actually said (talk.smart), then move on."""
+    next_line = None
+    if s.kind in ("roleplay", "article"):
+        next_line = _scripted(s)
+        s.script_step += 1
+        if next_line is None and s.kind == "roleplay" and s.script_step > len(RP.BY_SLUG[s.ref]["lines"]) + 1:
+            return "Well done — you finished this conversation! Tap 'Finish' to see your report.", True
+        if next_line is None and s.kind == "article":
+            return "Thank you for sharing your ideas about the article! Tap 'Finish' to see your report.", True
+    openers = (T.BY_KEY.get(s.ref) or {}).get("openers", []) if s.kind == "daily" else []
+    return smart.reply(s, text, next_line=next_line, daily_openers=openers)
+
+
 def reply(learner, s, text, confidence=None, seconds=0):
     """The learner said or typed text. Returns {reply, tip, done}."""
     text = (text or "").strip()[:600]
@@ -251,14 +282,13 @@ def reply(learner, s, text, confidence=None, seconds=0):
     elif ai_ok(learner):
         answer = _ai_reply(learner, s, prof, s.messages)
         answer, tip = _split_tip(answer) if answer else (None, "")
+    note = ""
     if not answer:
-        answer = _scripted(s)
-        s.script_step += 1
-        if not answer:
-            answer, done = "Well done — you finished this conversation! Tap 'Finish' to see your report.", True
+        answer, done = _listening_reply(s, text)
+        note = _limit_note(learner)
     s.messages.append({"role": "assistant", "content": answer, **({"tip": tip} if tip else {})})
     s.save(update_fields=["messages", "seconds", "script_step"])
-    return {"reply": answer, "tip": tip, "done": done}
+    return {"reply": answer, "tip": tip, "done": done, **({"note": note} if note else {})}
 
 
 def hint(learner, s):

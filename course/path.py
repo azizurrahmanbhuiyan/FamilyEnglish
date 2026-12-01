@@ -33,7 +33,7 @@ def build_path(learner, limit=None):
     for skill in COURSE_SKILLS:
         first = BAND_ORDER.index(bands.get(skill, "easy"))
         allowed = [b.value for b in BAND_ORDER[first:]]
-        qs = CourseLesson.objects.filter(skill=skill, band__in=allowed)
+        qs = CourseLesson.objects.filter(skill=skill, band__in=allowed, exam="")
         queues[skill] = sorted((l for l in qs if l.id not in passed),
                                key=lambda l: (BAND_ORDER.index(l.band), l.order))
     order = sorted(COURSE_SKILLS, key=lambda s: (levels.get(s, 0), COURSE_SKILLS.index(s)))

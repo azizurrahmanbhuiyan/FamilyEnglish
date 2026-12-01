@@ -25,7 +25,7 @@ class SslcommerzTests(TestCase):
         return PaymentRequest.objects.latest("created_at"), post.call_args[0][1]
 
     def valid(self, p, **over):
-        data = {"status": "VALID", "tran_id": p.transaction_id, "val_id": "V1", "amount": "299.00",
+        data = {"status": "VALID", "tran_id": p.transaction_id, "val_id": "V1", "amount": "399.00",
                 "currency": "BDT", "currency_type": p.currency, "currency_amount": f"{p.amount:.2f}",
                 "bank_tran_id": "B1", "card_type": "BKASH-BKash", "risk_level": "0"}
         data.update(over)
@@ -34,7 +34,7 @@ class SslcommerzTests(TestCase):
     def test_bangladesh_family_pays_taka_and_plan_switches_on(self):
         fam = self.family("BD")
         p, sent = self.start()
-        self.assertEqual((sent["currency"], sent["total_amount"], sent["tran_id"]), ("BDT", "299.00", p.transaction_id))
+        self.assertEqual((sent["currency"], sent["total_amount"], sent["tran_id"]), ("BDT", "399.00", p.transaction_id))
         self.assertTrue(sent["ipn_url"].endswith("/pay/sslcommerz/ipn/"))
         self.assertEqual(p.status, "pending")
         with mock.patch("core.sslcommerz._get", return_value=self.valid(p)):
@@ -49,13 +49,13 @@ class SslcommerzTests(TestCase):
 
     def test_family_abroad_pays_dollars(self):
         fam = self.family("GB")
-        self.assertContains(self.client.get(reverse("core:pay")), "$25")
+        self.assertContains(self.client.get(reverse("core:pay")), "$32")
         p, sent = self.start("year")
-        self.assertEqual((sent["currency"], sent["total_amount"], sent["cus_country"]), ("USD", "25.00", "United Kingdom"))
+        self.assertEqual((sent["currency"], sent["total_amount"], sent["cus_country"]), ("USD", "32.00", "United Kingdom"))
         with mock.patch("core.sslcommerz._get", return_value=self.valid(p, amount="3050.00", currency="BDT")):
             self.client.post(reverse("core:sslc_ipn"), {"status": "VALID", "tran_id": p.transaction_id, "val_id": "V1"})
         p.refresh_from_db(); fam.refresh_from_db()
-        self.assertEqual((p.status, p.amount_bdt, p.display_amount), ("confirmed", 3050, "$25.00"))
+        self.assertEqual((p.status, p.amount_bdt, p.display_amount), ("confirmed", 3050, "$32.00"))
         self.assertEqual(fam.plan, Plan.YEAR)
 
     def test_wrong_amount_is_refused(self):
@@ -148,7 +148,7 @@ class SslcommerzTests(TestCase):
     def test_pricing_in_dollars_abroad(self):
         self.client.logout()
         r = self.client.get(reverse("core:pricing"), HTTP_CF_IPCOUNTRY="US")
-        self.assertContains(r, "$3")
-        self.assertContains(r, "$2.08")
+        self.assertContains(r, "$4")
+        self.assertContains(r, "$2.67")
         r = self.client.get(reverse("core:pricing"), HTTP_CF_IPCOUNTRY="BD")
-        self.assertContains(r, "৳299")
+        self.assertContains(r, "৳399")

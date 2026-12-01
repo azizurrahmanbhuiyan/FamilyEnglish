@@ -3,6 +3,19 @@
 from datetime import date
 
 CHANGES = [
+    {"date": date(2026, 12, 1), "tag": "Plans", "title": "New plans: 1, 3, 6 and 12 months, and a free first month",
+     "title_bn": "নতুন প্ল্যান: ১, ৩, ৬ ও ১২ মাস, আর প্রথম মাস ফ্রি",
+     "items": [
+         "Every new family gets everything free for the first month.",
+         "Then: ৳399 for 1 month, ৳999 for 3 months, ৳1799 for 6 months or ৳3200 for 12 months. Outside Bangladesh: $4, $10, $15 or $32.",
+         "30-day challenges, 10 new phonics stories, 'Listening First' for 3–4-year-olds, and Talk now replies to what you actually say.",
+     ]},
+    {"date": date(2026, 11, 28), "tag": "Exams", "title": "Exam preparation for 10 English tests",
+     "title_bn": "১০টি ইংরেজি পরীক্ষার প্রস্তুতি",
+     "items": [
+         "IELTS, PTE Academic, TOEFL iBT (2026 format), Duolingo English Test, Cambridge C1/C2, TOEIC, Cambridge Starters/Movers/Flyers, A2 Key & B1 Preliminary, Trinity GESE & ISE and LanguageCert.",
+         "Each test is split into Listening, Speaking, Reading and Writing modules, with 80 new lessons: the task explained, tips for Bangla speakers, practice and a self-test.",
+     ]},
     {"date": date(2026, 11, 26), "tag": "Plans", "title": "The first 60 days are free for every family",
      "title_bn": "প্রতিটি পরিবারের প্রথম ৬০ দিন ফ্রি",
      "items": [

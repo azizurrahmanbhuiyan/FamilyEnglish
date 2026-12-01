@@ -56,8 +56,29 @@ def _studio_used(learner, start):
     return Attempt.objects.filter(learner=learner, ai_used=True, created_at__gte=start).count()
 
 
+def all_used_today(learner):
+    """Every AI call this learner made today: Talk plus the tutor, feedback and checks."""
+    from talk.engine import ai_used_today as talk_used   # lazy: talk imports this module
+    return used_today(learner) + talk_used(learner)
+
+
+def family_left_today(learner):
+    """AI calls the learner may still make today under the shared family allowance (and their fair share of it)."""
+    limit = getattr(settings, "AI_FAMILY_DAILY_LIMIT", 0)
+    family = getattr(learner, "family", None)
+    if not limit or family is None:
+        return 10 ** 6
+    learners = list(family.learners.all())
+    used = {l.pk: all_used_today(l) for l in learners}
+    left = limit - sum(used.values())
+    if len(learners) > 1:
+        share = max(1, int(limit * getattr(settings, "AI_LEARNER_SHARE", 1.0)))
+        left = min(left, share - used.get(learner.pk, 0))
+    return max(0, left)
+
+
 def left_today(learner):
-    return max(0, settings.AI_DAILY_LIMIT - used_today(learner))
+    return max(0, min(settings.AI_DAILY_LIMIT - used_today(learner), family_left_today(learner)))
 
 
 def ask(system, messages, max_tokens=500, model=None):

@@ -203,7 +203,7 @@ class FlowTests(SeededTestCase):
                                                    "transaction_id": "TRX123"})
         self.assertRedirects(r, reverse("core:family"))
         pay = PaymentRequest.objects.get(transaction_id="TRX123")
-        self.assertEqual(pay.amount_bdt, 2500)
+        self.assertEqual(pay.amount_bdt, 3200)
         pay.confirm()
         self.family.refresh_from_db()
         self.assertTrue(self.family.is_paid_active)

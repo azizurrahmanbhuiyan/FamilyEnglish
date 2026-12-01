@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% load fe_ui %}
+{% block title %}{% tr "Exam preparation" "পরীক্ষার প্রস্তুতি" %}{% endblock %}
+{% block content %}
+<nav class="text-sm font-bold text-stone-400"><a href="{% url 'course:home' %}" class="hover:text-brand-600">{% tr "My course" "আমার কোর্স" %}</a> › {% tr "Exam preparation" "পরীক্ষার প্রস্তুতি" %}</nav>
+<h1 class="mt-2 font-display text-3xl font-bold">🏆 {% tr "English test preparation" "ইংরেজি পরীক্ষার প্রস্তুতি" %}</h1>
+<p class="mt-1 text-stone-600 prose-bn">{% tr "Ten tests, each split into Listening, Speaking, Reading and Writing modules. Every lesson explains the task, gives tips for Bangla speakers, then practice and a self-test." "দশটি পরীক্ষা, প্রতিটি Listening, Speaking, Reading ও Writing মডিউলে ভাগ করা। প্রতিটি পাঠে কাজটি বোঝানো, বাংলাভাষীদের জন্য টিপস, তারপর অনুশীলন ও সেলফ-টেস্ট।" %}</p>
+<p class="mt-2 text-xs text-stone-500">{% tr "All questions are our own practice in each test's style, not real exam papers. Formats change — always check the official website before you book." "সব প্রশ্ন আমাদের নিজের, প্রতিটি পরীক্ষার ধাঁচে লেখা অনুশীলন — আসল প্রশ্নপত্র নয়। ফরম্যাট বদলায়, বুক করার আগে অফিসিয়াল ওয়েবসাইট দেখে নিন।" %}</p>
+{% for g in groups %}
+<h2 class="mt-8 text-xl font-extrabold">{% if lang == "bn" %}{{ g.bn }}{% else %}{{ g.name }}{% endif %}</h2>
+<div class="mt-3 grid gap-4 sm:grid-cols-2">
+  {% for e in g.exams %}
+  <a href="{% url 'course:exam' e.slug %}" class="card block p-5 transition hover:-translate-y-0.5">
+    <div class="flex items-center gap-3"><span class="text-4xl">{{ e.emoji }}</span>
+      <div><p class="text-lg font-extrabold">{{ e.name }}</p><p class="text-xs font-semibold text-stone-500">{{ e.scores }}</p></div></div>
+    <p class="mt-3 text-sm text-stone-600 prose-bn">{% if lang == "bn" %}{{ e.who_bn }}{% else %}{{ e.who }}{% endif %}</p>
+    <p class="mt-3 text-sm font-bold text-brand-700">🎧 🗣️ 📖 ✍️ · {{ e.passed }}/{{ e.total }} {% tr "lessons passed" "পাঠ পাস" %}</p>
+  </a>
+  {% endfor %}
+</div>
+{% endfor %}
+{% endblock %}

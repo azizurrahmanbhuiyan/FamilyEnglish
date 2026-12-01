@@ -61,12 +61,14 @@ def send_code(user, purpose, lang="en"):
         places.append(mask_phone(phone))
     otp, code = OneTimeCode.issue(user, purpose, ", ".join(places))
     msg = text("Your FamilyEnglish code is", lang) + f" {code}. " + text("It works for 10 minutes. Do not share it with anyone.", lang)
+    otp.email_failed = False
     if user.email:
         try:
             send_mail(f"{code} — " + text("your FamilyEnglish code", lang),
                       msg + "\n\n" + text("If you did not ask for this code, you can ignore this email.", lang) + "\n\nFamilyEnglish",
                       None, [user.email], fail_silently=False)
         except Exception:  # pragma: no cover - mail server problems
+            otp.email_failed = True
             log.exception("Could not email the sign-in code")
     if phone and sms_enabled():
         try:
@@ -91,3 +93,25 @@ def send_sms(phone, body):
         with urllib.request.urlopen(req, timeout=15) as r:
             return json.loads(r.read() or b"{}")
     return None
+
+
+def activate_signup(user):
+    """Finish a sign-up by hand when the email code never arrived (admin action / activate_signup command).
+
+    Does what entering the code does: marks the email verified, activates the account and creates the
+    family if there isn't one. Returns the family."""
+    from core.models import Family
+
+    from .models import OneTimeCode, Profile
+    p, _ = Profile.objects.get_or_create(user=user)
+    p.email_verified = True
+    p.save()
+    if not user.is_active:
+        user.is_active = True
+        user.save(update_fields=["is_active"])
+    OneTimeCode.objects.filter(user=user, used=False).update(used=True)
+    family = Family.objects.filter(owner=user).first()
+    if not family:
+        family = Family.objects.create(name=f"{user.first_name or user.email.split('@')[0]}'s family", owner=user,
+                                       country=p.country)
+    return family

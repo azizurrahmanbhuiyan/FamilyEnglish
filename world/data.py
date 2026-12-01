@@ -118,6 +118,11 @@ def guess(request):
             for b in bits[1:]:
                 if len(b) == 2 and b.isalpha() and b.upper() in phonenumbers.SUPPORTED_REGIONS:
                     iso = b.upper()
+    # The phone's time zone (saved by the page in a cookie) is a better sign of Bangladesh than the
+    # browser language: many people in Bangladesh use an "en-US" phone.
+    tz = request.COOKIES.get("fe_tz", "")
+    if tz in ("Asia/Dhaka", "Asia/Dacca"):
+        iso = "BD"
     iso = request.META.get("HTTP_CF_IPCOUNTRY") or iso or "BD"
     if iso not in phonenumbers.SUPPORTED_REGIONS:
         iso = "BD"

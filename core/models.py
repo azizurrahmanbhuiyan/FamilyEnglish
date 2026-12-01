@@ -9,24 +9,31 @@ from django.utils import timezone
 
 class Plan(models.TextChoices):
     FREE = "free", "Free"
-    MONTHLY = "monthly", "Family Monthly"
+    MONTHLY = "monthly", "Family 1 month"
+    QUARTER = "quarter", "Family 3 months"
     HALF_YEAR = "half_year", "Family 6 months"
     YEAR = "year", "Family 12 months"
 
 
+# Paid plans, shortest first. Every paid plan opens everything for the whole family.
+PAID_PLANS = (Plan.MONTHLY, Plan.QUARTER, Plan.HALF_YEAR, Plan.YEAR)
+PLAN_MONTHS = {Plan.MONTHLY: 1, Plan.QUARTER: 3, Plan.HALF_YEAR: 6, Plan.YEAR: 12}
+
 PLAN_PRICES_BDT = {
     Plan.FREE: 0,
-    Plan.MONTHLY: 299,
-    Plan.HALF_YEAR: 1500,
-    Plan.YEAR: 2500,
+    Plan.MONTHLY: 399,
+    Plan.QUARTER: 999,
+    Plan.HALF_YEAR: 1799,
+    Plan.YEAR: 3200,
 }
 
 # Families outside Bangladesh pay in US dollars by card through SSLCommerz (it settles in taka).
 PLAN_PRICES_USD = {
     Plan.FREE: 0,
-    Plan.MONTHLY: 3,
+    Plan.MONTHLY: 4,
+    Plan.QUARTER: 10,
     Plan.HALF_YEAR: 15,
-    Plan.YEAR: 25,
+    Plan.YEAR: 32,
 }
 
 
@@ -37,8 +44,25 @@ def plan_price(plan, country):
     return "USD", PLAN_PRICES_USD[plan]
 
 
+def plan_cards(country):
+    """The paid plans as shown on the price cards: price, price a month and the saving against paying monthly."""
+    bd = (country or "BD") == "BD"
+    table = PLAN_PRICES_BDT if bd else PLAN_PRICES_USD
+    monthly = table[Plan.MONTHLY]
+    out = []
+    for p in PAID_PLANS:
+        months, price = PLAN_MONTHS[p], table[p]
+        per = price / months
+        save = monthly * months - price
+        out.append({"code": p.value, "months": months, "price": price,
+                    "per_month": f"{per:.0f}" if bd else f"{per:.2f}",
+                    "save": save, "save_pct": round(100 * save / (monthly * months)) if save else 0})
+    return out
+
+
 PLAN_DAYS = {
     Plan.MONTHLY: 30,
+    Plan.QUARTER: 91,
     Plan.HALF_YEAR: 182,
     Plan.YEAR: 365,
 }
@@ -92,10 +116,15 @@ class Family(models.Model):
 
     @property
     def trial_ends(self):
-        """The free days (60 by default), counted from sign-up (or from FREE_TRIAL_FROM if that is set)."""
+        """The free days (30 by default), counted from sign-up (or from FREE_TRIAL_FROM if that is set)."""
         from datetime import date
         days = settings.FREE_TRIAL_DAYS + (settings.REFERRAL_EXTRA_TRIAL_DAYS if self.referred_by_id else 0)
-        start = self.created_at.date()
+        start = timezone.localdate(self.created_at)
+        try:   # families who joined under the old 60-day offer keep it
+            if settings.FREE_TRIAL_DAYS and start < date.fromisoformat(settings.FREE_TRIAL_OLD_UNTIL):
+                days = max(days, settings.FREE_TRIAL_OLD_DAYS)
+        except (TypeError, ValueError, AttributeError):
+            pass
         try:
             if settings.FREE_TRIAL_DAYS and settings.FREE_TRIAL_FROM:
                 start = max(start, date.fromisoformat(settings.FREE_TRIAL_FROM))

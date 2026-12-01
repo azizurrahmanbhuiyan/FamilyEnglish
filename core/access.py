@@ -2,8 +2,8 @@
 
 Free for every family, forever: the first two weeks of the Phonics Year (10 lessons: the sounds
 s a t i p n and c/k e h r m d), the printable phonics worksheets and the sound pages. The other 34
-weeks are in the family plan. Everything else needs a paid family plan (৳299 a month, ৳1500 for 6 months or
-৳2500 for a year), which covers every learner in the family.
+weeks are in the family plan. Everything else needs a paid family plan (৳399 a month, ৳999 for 3 months, ৳1799 for 6 months or
+৳3200 for a year; $4 / $10 / $15 / $32 outside Bangladesh), which covers every learner in the family.
 """
 
 from functools import wraps
@@ -29,9 +29,13 @@ def can_open_lesson(family, lesson):
 
 def locked(request, feature_en="", feature_bn=""):
     """The friendly 'this part is in the family plan' page (status 402 so tests and logs can tell)."""
-    from .models import PLAN_PRICES_BDT
+    from .models import PLAN_PRICES_BDT, PLAN_PRICES_USD, plan_cards
+    fam = getattr(request, "family", None)
+    country = getattr(fam, "country", "BD") or "BD"
+    bd = country == "BD"
     return render(request, "core/locked.html", {
-        "feature_en": feature_en, "feature_bn": feature_bn, "prices": PLAN_PRICES_BDT,
+        "feature_en": feature_en, "feature_bn": feature_bn, "prices": PLAN_PRICES_BDT if bd else PLAN_PRICES_USD,
+        "sym": "৳" if bd else "$", "usd": not bd, "cards": plan_cards(country),
     }, status=402)
 
 

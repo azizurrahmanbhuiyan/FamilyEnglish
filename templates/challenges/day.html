@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% load fe_ui static %}
+{% block title %}{{ ch.title }} · {% tr "Day" "দিন" %} {{ n }}{% endblock %}
+{% block content %}
+<nav class="text-sm font-bold text-stone-400"><a href="{% url 'challenges:detail' ch.slug %}" class="hover:text-brand-600">{{ ch.emoji }} {{ ch.title }}</a> › {% tr "Day" "দিন" %} {{ n }}/30</nav>
+<h1 class="mt-2 font-display text-3xl font-bold">{% tr "Day" "দিন" %} {{ n }}: {{ d.title }}</h1>
+{% if d.title_bn %}<p class="font-bn text-stone-500">{{ d.title_bn }}</p>{% endif %}
+{% if result %}<p class="mt-1 text-sm font-bold text-emerald-700">✅ {% tr "Done" "শেষ" %} · {% tr "best" "সর্বোচ্চ" %} {{ result.score }}% — {% tr "you can practise again" "আবার অনুশীলন করতে পারেন" %}</p>{% endif %}
+
+<section class="mt-5">
+  {% if d.intro %}<p class="text-stone-700">{{ d.intro }}</p>{% endif %}
+  {% if d.intro_bn %}<p class="mt-1 font-bn text-stone-500">{{ d.intro_bn }}</p>{% endif %}
+
+  {% if study.cards %}
+  <div class="mt-4 space-y-3">
+    {% for c in study.cards %}
+    <div class="card p-4">
+      <div class="flex items-start gap-2">
+        <p class="flex-1 text-xl font-extrabold">{{ c.expr }}</p>
+        <button type="button" class="btn-ghost !px-3 !py-1 text-sm" data-say="{{ c.expr }}">🔊</button>
+      </div>
+      <p class="text-stone-700">{{ c.mean }}</p>
+      <p class="font-bn text-stone-500">{{ c.bn }}</p>
+      <p class="mt-2 italic text-stone-700">“{{ c.ex }}” <button type="button" class="text-brand-700" data-say="{{ c.ex }}">🔊</button></p>
+    </div>
+    {% endfor %}
+  </div>
+  {% elif study.script %}
+  <div class="card mt-4 p-4">
+    <p class="font-bold">🎧 {% tr "Listen first. Then read along if you need to." "আগে শুনুন। দরকার হলে সাথে পড়ুন।" %}</p>
+    <div class="mt-2 flex flex-wrap gap-2">
+      <button type="button" class="btn-primary !py-2" data-say="{{ study.script }}">▶ {% tr "Play" "চালান" %}</button>
+      <button type="button" class="btn-ghost !py-2" data-say="{{ study.script }}" data-rate="0.75">🐢 {% tr "Slower" "ধীরে" %}</button>
+      <button type="button" class="btn-ghost !py-2" onclick="speechSynthesis.cancel()">⏹</button>
+    </div>
+    <details class="mt-3"><summary class="cursor-pointer font-semibold text-brand-700">{% tr "Show the words" "লেখাটি দেখুন" %}</summary><p class="mt-2 whitespace-pre-line text-stone-700">{{ study.script }}</p></details>
+    {% if study.words %}<p class="mt-3 text-sm font-bold">{% tr "Key words" "মূল শব্দ" %}</p>
+    <ul class="mt-1 grid gap-1 text-sm sm:grid-cols-2">{% for w, bn in study.words %}<li><b>{{ w }}</b> — <span class="font-bn">{{ bn }}</span></li>{% endfor %}</ul>{% endif %}
+  </div>
+  {% else %}
+  <div class="card mt-4 p-4">
+    <p class="text-lg">{{ study.rule }}</p>
+    {% if study.rule_bn %}<p class="mt-2 font-bn text-stone-600">{{ study.rule_bn }}</p>{% endif %}
+    <ul class="mt-3 space-y-2">{% for en, bn in study.examples %}<li><b>{{ en }}</b> <button type="button" class="text-brand-700" data-say="{{ en }}">🔊</button><br><span class="font-bn text-sm text-stone-500">{{ bn }}</span></li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+  <button type="button" id="ch-start" class="btn-primary mt-5">✍️ {% tr "Start today's exercises" "আজকের অনুশীলন শুরু করুন" %}</button>
+</section>
+
+<div id="ch-ex" class="card mt-5 hidden p-5" data-post="{% url 'challenges:day_done' ch.slug n %}"></div>
+<div id="ch-after" class="mt-4 hidden flex flex-wrap gap-2">
+  {% if next %}<a href="{% url 'challenges:detail' ch.slug %}" class="btn-primary">{% tr "Back to the 30 days" "৩০ দিনের তালিকায়" %}</a>{% else %}<a href="{% url 'challenges:final' ch.slug %}" class="btn-primary">📝 {% tr "Final test" "ফাইনাল টেস্ট" %}</a>{% endif %}
+  <a href="{% url 'challenges:day' ch.slug n %}" class="btn-ghost">🔁 {% tr "Practise again" "আবার অনুশীলন" %}</a>
+</div>
+{{ items|json_script:"ch-items" }}
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/challenge.js' %}"></script>{% endblock %}

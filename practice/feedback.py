@@ -118,7 +118,7 @@ FAQ = [
      "Go to **Study plan → Change the plan**. Pick a finish level and the months you have; "
      "finished lessons are kept. বাংলায়: মাস আর লেভেল বেছে নিলে প্রতিদিনের পড়া ঠিক হয়ে যায়।"),
     (("pay", "bkash", "nagad", "price", "টাকা", "পেমেন্ট", "বিকাশ", "নগদ"),
-     "Phonics is free. One Family plan (৳299 a month, ৳1500 for 6 months, ৳2500 a year) covers up to 6 learners. Any adult can pay with bKash or Nagad on the "
+     "Phonics is free. One Family plan (৳399 a month, ৳999 for 3 months, ৳1799 for 6 months, ৳3200 a year; $4/$10/$15/$32 outside Bangladesh) covers up to 6 learners. Any adult can pay with bKash or Nagad on the "
      "**Subscription** page. বাংলায়: পরিবারের যেকোনো বড় সদস্য টাকা দিতে পারেন।"),
     ((" v ", " w ", "very", "water", " vest"),
      "For **v**, top teeth touch the bottom lip (very). For **w**, round your lips, no teeth (water). "

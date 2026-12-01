@@ -84,7 +84,7 @@ class TalkWebTests(TestCase):
         self.assertContains(self.client.get(reverse("talk:chat", args=[s.pk])), "t-config")
         self.assertIn("Rafi", s.messages[0]["content"])
         d = self.post_json("talk:api_reply", s.pk, {"text": "I love travelling to Sylhet because the tea gardens are beautiful", "confidence": .9, "seconds": 6}).json()
-        self.assertTrue(d["reply"].startswith("That's interesting!"))
+        self.assertIn("Sylhet", d["reply"])  # reacts to what was said
         self.assertIn("I think", self.post_json("talk:api_hint", s.pk).json()["hint"])
         self.assertIsNone(self.post_json("talk:api_translate", s.pk, {"text": "Hello"}).json()["text"])
         url = self.post_json("talk:api_finish", s.pk).json()["url"]
@@ -109,7 +109,7 @@ class TalkWebTests(TestCase):
         self.assertEqual(s.messages[0]["content"], lines[0][0])
         self.assertEqual(self.post_json("talk:api_hint", s.pk).json()["hint"], lines[0][1])
         for i in range(1, 4):
-            self.assertEqual(self.post_json("talk:api_reply", s.pk, {"text": "Yes please"}).json()["reply"], lines[i][0])
+            self.assertIn(lines[i][0], self.post_json("talk:api_reply", s.pk, {"text": "Yes please"}).json()["reply"])
         self.assertTrue(self.post_json("talk:api_reply", s.pk, {"text": "Thanks"}).json()["done"])
         self.assertEqual(self.client.get(reverse("talk:roleplays") + "?t=popular").status_code, 200)
         self.assertEqual(self.client.post(reverse("talk:go", args=["custom"]), {"setting": "x", "persona": "y"}).status_code, 402)
@@ -220,3 +220,65 @@ class TalkApiTests(TestCase):
         self.assertEqual(lib[0]["items"][0]["slug"], "travel-sajek")
         self.assertEqual(self.c.get("/api/v1/talk/read/travel-sajek/").json()["title"], "Above the clouds in Sajek")
         self.assertEqual(self.c.get("/api/v1/talk/read/nature-sundarbans/").status_code, 402)
+
+
+class ListeningReplyTests(TestCase):
+    """Without AI, Talk still responds to what the learner said."""
+
+    class S:
+        kind, pk = "daily", 1
+        messages = [{"role": "assistant", "content": "Hi! What music do you like?"}]
+
+    def r(self, text, **kw):
+        from talk import smart
+        return smart.reply(self.S, text, **kw)[0]
+
+    def test_follows_the_learners_topic(self):
+        self.assertIn("Frozen", self.r("My favourite film is Frozen"))
+        self.assertIn("Doctor", self.r("I want to become a doctor"))
+        self.assertIn("tired", self.r("I am tired today because I had an exam"))
+        reply = self.r("My mother cooks biryani for the whole family")
+        self.assertTrue(any(w in reply.lower() for w in ("mother", "family")), reply)
+
+    def test_special_cases(self):
+        self.assertIn("easier", self.r("I don't know"))
+        self.assertIn("English", self.r("আমি ভালো আছি"))
+        self.assertIn("full sentence", self.r("Cricket"))
+        self.assertIn("Finish", self.r("ok bye"))
+        self.assertIn("I like reading", self.r("What about you?"))
+
+
+class FamilyAiLimitTests(TestCase):
+    """One shared daily AI allowance per family, with a fair share per learner."""
+
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+        from core.models import Family, Learner
+        u = get_user_model().objects.create_user("fam@example.com", "fam@example.com", "safe-pass-123")
+        self.fam = Family.objects.create(name="F", owner=u)
+        self.a = Learner.objects.create(family=self.fam, name="A", role="child", birth_year=2015)
+        self.b = Learner.objects.create(family=self.fam, name="B", role="child", birth_year=2016)
+
+    def use(self, learner, n):
+        from studio import engine as E
+        for i in range(n):
+            E.record(learner, "coach", f"talkai:test{i}", "x", "", 0)
+
+    def test_shared_and_fair(self):
+        from unittest import mock
+        from django.test import override_settings
+        from practice import ai
+        from talk import engine as TE
+        with override_settings(AI_FAMILY_DAILY_LIMIT=10, AI_LEARNER_SHARE=0.5, AI_DAILY_LIMIT=20), \
+                mock.patch.object(ai, "enabled", return_value=True):
+            self.assertEqual(ai.family_left_today(self.a), 5)       # fair share: half of 10
+            self.use(self.a, 5)
+            self.assertEqual(ai.family_left_today(self.a), 0)       # A used their share
+            self.assertFalse(TE.ai_ok(self.a))
+            self.assertEqual(ai.family_left_today(self.b), 5)       # B still has theirs
+            self.assertTrue(TE.ai_ok(self.b))
+            self.use(self.b, 5)
+            self.assertEqual(ai.left_today(self.b), 0)
+            note = TE._limit_note(self.b)
+            self.assertIn("tomorrow", note)
+            self.assertEqual(TE._limit_note(self.b), "")            # only once a day

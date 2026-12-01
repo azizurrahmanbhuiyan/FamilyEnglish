@@ -5,6 +5,12 @@
   <h1 class="font-display text-4xl font-bold">{% tr "The Phonics Year" "ফনিক্স বছর" %}</h1>
   <p class="mt-1 text-stone-600">{% tr "36 weeks, 5 short lessons a week: from the first sound to reading a story. Every day has a step-by-step guide for parents in Bangla and English, a story to tell, and practice for your child." "৩৬ সপ্তাহ, সপ্তাহে ৫টি ছোট পাঠ: প্রথম ধ্বনি থেকে গল্প পড়া পর্যন্ত। প্রতিদিন অভিভাবকের জন্য বাংলা ও ইংরেজিতে ধাপে ধাপে নির্দেশিকা, বলার মতো গল্প আর শিশুর অনুশীলন।" %}</p>
   <p class="mt-2 font-bold">{{ current_learner.name }}: {{ done }} / {{ total }} {% tr "lessons done" "পাঠ শেষ" %}</p>
+  <a href="{% url 'learning:listening_first' %}" class="card mt-4 flex items-center gap-3 border-2 border-amber-200 bg-amber-50 p-4 hover:border-amber-400">
+    <span class="text-3xl">👂</span>
+    <span class="min-w-0 flex-1"><span class="block font-bold">{% tr "Age 3–4 or not ready for letters? Start with Listening First" "বয়স ৩–৪ বা এখনো অক্ষরের জন্য তৈরি নয়? শুরু করুন 'আগে শোনা' দিয়ে" %}</span>
+      <span class="block text-sm text-stone-600">{% tr "10 free days of sound games — rhymes, clapping, I spy and robot talk — before Week 1." "সপ্তাহ ১-এর আগে ১০ দিনের বিনামূল্যে ধ্বনি-খেলা — ছড়া, তালি, I spy আর রোবট-কথা।" %}</span></span>
+    <span class="font-bold text-amber-700">→</span>
+  </a>
 
   {% for num, en, bn, weeks in terms %}
   <h2 class="mt-8 font-display text-2xl font-bold">{% tr en bn %}</h2>

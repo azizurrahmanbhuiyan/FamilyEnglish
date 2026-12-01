@@ -60,6 +60,8 @@ class CourseLesson(models.Model):
     practice = models.JSONField(default=list, blank=True)
     selftest = models.JSONField(default=list, blank=True)
     minutes = models.PositiveSmallIntegerField(default=15)
+    exam = models.CharField(max_length=20, blank=True, db_index=True,
+                            help_text="Exam-prep lessons (ielts, pte …); empty for the general skill course")
 
     class Meta:
         ordering = ["skill", "band", "order"]

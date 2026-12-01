@@ -66,7 +66,7 @@ def home(request):
                "emoji": SKILL_EMOJI[skill], "start": bands.get(skill, "easy"),
                "level": levels.get(skill), "bands": []}
         for band in BAND_ORDER:
-            lessons = list(CourseLesson.objects.filter(skill=skill, band=band))
+            lessons = list(CourseLesson.objects.filter(skill=skill, band=band, exam=""))
             passed = sum(1 for l in lessons if progress.get(l.id) and progress[l.id].passed)
             row["bands"].append({"band": band.value, "label": band.label, "bn": BAND_BN[band.value],
                                  "passed": passed, "total": len(lessons),
@@ -90,7 +90,7 @@ def skill_page(request, skill):
         raise Http404
     learner = request.learner
     bands, levels, _ = path.start_bands(learner)
-    lessons = CourseLesson.objects.filter(skill=skill)
+    lessons = CourseLesson.objects.filter(skill=skill, exam="")
     progress = _progress_map(learner, lessons)
     columns = []
     for band in BAND_ORDER:
@@ -109,7 +109,7 @@ def skill_page(request, skill):
 # ------------------------------------------------------------------ lesson, practice, self-test
 
 def _neighbours(lesson):
-    same = list(CourseLesson.objects.filter(skill=lesson.skill).order_by("band", "order"))
+    same = list(CourseLesson.objects.filter(skill=lesson.skill, exam=lesson.exam).order_by("band", "order"))
     same.sort(key=lambda l: (l.band_rank, l.order))
     i = same.index(lesson)
     return (same[i - 1] if i > 0 else None), (same[i + 1] if i + 1 < len(same) else None)
@@ -130,7 +130,60 @@ def lesson(request, slug):
         "attempts": request.learner.selftests.filter(lesson=lesson)[:3],
         "why": path.why_text(lesson, request.learner, _lang(request)),
         "handouts": handouts.for_lesson(lesson.slug),
+        "exam_info": _exam_info(lesson),
     })
+
+
+def _exam_info(lesson):
+    if not lesson.exam:
+        return None
+    from .content.exams import BY_SLUG
+    return BY_SLUG.get(lesson.exam)
+
+
+# ------------------------------------------------------------------ exam preparation
+
+EXAM_SKILL_BN = {"listening": "শোনা", "speaking": "বলা", "reading": "পড়া", "writing": "লেখা"}
+EXAM_SKILL_EMOJI = {"listening": "🎧", "speaking": "🗣️", "reading": "📖", "writing": "✍️"}
+
+
+@learner_required
+def exams(request):
+    """All English tests, grouped by who they're for, with progress for each."""
+    from .content.exams import EXAMS, GROUPS
+    lessons = list(CourseLesson.objects.exclude(exam=""))
+    progress = _progress_map(request.learner, lessons)
+    stats = {}
+    for l in lessons:
+        st = stats.setdefault(l.exam, [0, 0])
+        st[1] += 1
+        st[0] += bool(progress.get(l.id) and progress[l.id].passed)
+    groups = [{"key": k, "name": n, "bn": bn, "exams": [{**e, "passed": stats.get(e["slug"], [0, 0])[0],
+                                                          "total": stats.get(e["slug"], [0, 0])[1]}
+                                                         for e in EXAMS if e["group"] == k]} for k, n, bn in GROUPS]
+    return render(request, "course/exams.html", {"groups": groups})
+
+
+@paid_required("Exam preparation (IELTS, PTE, TOEFL and more)", "পরীক্ষার প্রস্তুতি (IELTS, PTE, TOEFL ও অন্যান্য)")
+def exam_page(request, exam):
+    """One test, divided into its Listening, Speaking, Reading and Writing modules."""
+    from .content.exams import BY_SLUG, MODULES
+    info = BY_SLUG.get(exam)
+    if not info:
+        raise Http404
+    lessons = list(CourseLesson.objects.filter(exam=exam).order_by("order"))
+    progress = _progress_map(request.learner, lessons)
+    modules = []
+    for skill in MODULES:
+        rows = [l for l in lessons if l.skill == skill]
+        for l in rows:
+            l.prog = progress.get(l.id)
+        fmt_en, fmt_bn = info["format"][skill]
+        modules.append({"skill": skill, "name": CourseSkill(skill).label, "bn": EXAM_SKILL_BN[skill],
+                        "emoji": EXAM_SKILL_EMOJI[skill], "format": fmt_en, "format_bn": fmt_bn, "lessons": rows,
+                        "passed": sum(1 for l in rows if l.prog and l.prog.passed)})
+    return render(request, "course/exam.html", {"exam": info, "modules": modules,
+                                                "passed": sum(m["passed"] for m in modules), "total": len(lessons)})
 
 
 @learner_required
@@ -283,7 +336,7 @@ def drill(request, qtype):
     if qtype not in QTYPES:
         raise Http404
     learner = request.learner
-    lessons = CourseLesson.objects.filter(skill=QTYPES[qtype][0])
+    lessons = CourseLesson.objects.filter(skill=QTYPES[qtype][0], exam="")
     pool = [(it, (l.slug, i)) for l in lessons for i, it in enumerate(l.practice)
             if it.get("qt") == qtype and not (l.passage and l.skill == "listening")]
     random.shuffle(pool)

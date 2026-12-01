@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% load fe_ui %}
+{% block title %}Listening First{% endblock %}{% block page_title %}{% tr "Listening First" "আগে শোনা" %}{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-3xl">
+  <a href="{% url 'learning:phonics_year' %}" class="text-sm font-bold text-brand-600">← {% tr "The Phonics Year" "ফনিক্স বছর" %}</a>
+  <h1 class="mt-2 font-display text-4xl font-bold">👂 {% tr "Listening First" "আগে শোনা" %}</h1>
+  <p class="mt-2 text-stone-600">{% tr "Before letters, children learn to hear sounds. 10 short days (about 10 minutes each) of games: rhymes, clapping the beats in words, the first sound in a word, and robot talk. No reading or writing yet. Free for everyone." "অক্ষরের আগে শিশুরা ধ্বনি শুনতে শেখে। ১০টি ছোট দিন (প্রতিদিন প্রায় ১০ মিনিট) খেলা: ছড়া, তালি দিয়ে শব্দ ভাগ, শব্দের প্রথম ধ্বনি আর রোবট-কথা। এখনো পড়া-লেখা নেই। সবার জন্য বিনামূল্যে।" %}</p>
+  <div class="card mt-4 p-4 text-sm">
+    <p class="font-bold">{% tr "Who is it for?" "কার জন্য?" %}</p>
+    <p class="text-stone-600">{% tr "Children aged about 3–4, or any child who can't yet hear that 'cat' and 'hat' rhyme. Children who already know some letter sounds can go straight to Week 1." "প্রায় ৩–৪ বছরের শিশু, বা যে শিশু এখনো বুঝতে পারে না 'cat' আর 'hat' মেলে। যারা কিছু অক্ষর-ধ্বনি জানে তারা সরাসরি সপ্তাহ ১ থেকে শুরু করতে পারে।" %}</p>
+  </div>
+  {% for n, d in days %}
+  {% if n == 1 %}<h2 class="mt-6 font-display text-2xl font-bold">{% tr "Week A · Listening ears" "সপ্তাহ ক · শোনার কান" %}</h2>{% endif %}
+  {% if n == 6 %}<h2 class="mt-6 font-display text-2xl font-bold">{% tr "Week B · Sounds in words" "সপ্তাহ খ · শব্দের ভেতরের ধ্বনি" %}</h2>{% endif %}
+  <a href="{% url 'learning:listening_day' n %}" class="card mt-2 flex items-center gap-3 p-3 hover:border-brand-400">
+    <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl {% if n in done %}bg-emerald-500{% else %}bg-amber-400{% endif %} font-bold text-white">{% if n in done %}✓{% else %}{{ n }}{% endif %}</span>
+    <span class="min-w-0 flex-1"><span class="block font-bold">{% tr d.title d.title_bn %}</span><span class="block text-sm text-stone-500">{% tr d.goal d.goal_bn %}</span></span>
+  </a>
+  {% endfor %}
+  <a href="{% url 'learning:phonics_week' 1 %}" class="btn-primary mt-6 inline-block">{% tr "Then: Week 1 — s a t i p n →" "তারপর: সপ্তাহ ১ — s a t i p n →" %}</a>
+</div>
+{% endblock %}

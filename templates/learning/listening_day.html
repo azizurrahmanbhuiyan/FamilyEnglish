@@ -1,0 +1,81 @@
+{% extends "base.html" %}{% load fe_ui static %}
+{% block title %}Listening First · Day {{ n }}{% endblock %}{% block page_title %}{% tr "Listening First" "আগে শোনা" %}{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-2xl">
+  <a href="{% url 'learning:listening_first' %}" class="text-sm font-bold text-brand-600">← {% tr "All 10 days" "সব ১০ দিন" %}</a>
+  <p class="mt-2 text-sm font-bold text-amber-700">{% tr "Day" "দিন" %} {{ n }} / {{ total }}</p>
+  <h1 class="font-display text-3xl font-bold">{% tr day.title day.title_bn %}</h1>
+  <p class="text-stone-600">{% tr day.goal day.goal_bn %}</p>
+
+  <div class="card mt-4 p-4">
+    <h2 class="font-bold">👨‍👩‍👧 {% tr "For the parent (about 10 minutes)" "অভিভাবকের জন্য (প্রায় ১০ মিনিট)" %}</h2>
+    <ol class="mt-2 list-decimal space-y-2 pl-5">
+      {% for en, bn in day.steps %}<li>{% tr en bn %}</li>{% endfor %}
+    </ol>
+  </div>
+
+  <div class="card mt-4 p-4">
+    <h2 class="font-bold">🧒 {% tr "Now your child plays" "এবার শিশুর খেলা" %}</h2>
+    <p class="text-sm text-stone-500">{% tr "Tap 🔊 to hear the question. Your child taps a picture." "প্রশ্ন শুনতে 🔊 চাপুন। শিশু একটি ছবিতে চাপ দেবে।" %}</p>
+    <div id="lf-game" class="mt-3" data-post="{% url 'learning:listening_day' n %}"></div>
+  </div>
+
+  <div class="mt-6 flex justify-between">
+    {% if prev %}<a class="btn-ghost" href="{% url 'learning:listening_day' prev %}">← {% tr "Day" "দিন" %} {{ prev }}</a>{% else %}<span></span>{% endif %}
+    {% if next %}<a class="btn-ghost" href="{% url 'learning:listening_day' next %}">{% tr "Day" "দিন" %} {{ next }} →</a>
+    {% else %}<a class="btn-primary" href="{% url 'learning:phonics_week' 1 %}">{% tr "Start Week 1 →" "সপ্তাহ ১ শুরু →" %}</a>{% endif %}
+  </div>
+</div>
+{{ items|json_script:"lf-items" }}
+{% endblock %}
+{% block scripts %}{{ block.super }}
+<script>
+(function () {
+  const items = JSON.parse(document.getElementById("lf-items").textContent);
+  const root = document.getElementById("lf-game");
+  const bn = (document.documentElement.dataset.lang || document.documentElement.lang) === "bn";
+  const csrf = (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || "";
+  let i = 0, right = 0;
+  function speak(t) {
+    if (!t || !window.speechSynthesis) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(t); u.lang = "en-GB"; u.rate = 0.85;
+    const v = speechSynthesis.getVoices().find(v => /en-GB/i.test(v.lang)); if (v) u.voice = v;
+    speechSynthesis.speak(u);
+  }
+  function show() {
+    root.innerHTML = "";
+    if (i >= items.length) {
+      root.innerHTML = `<p class="text-center text-5xl">🎉</p><p class="mt-2 text-center text-xl font-bold">${bn ? "দারুণ!" : "Well done!"} ${right} / ${items.length}</p>`;
+      fetch(root.dataset.post, {method: "POST", headers: {"X-CSRFToken": csrf}}).then(r => r.json()).then(d => {
+        if (d.xp) root.insertAdjacentHTML("beforeend", `<p class="text-center font-bold text-amber-600">+${d.xp} XP ⭐</p>`);
+      }).catch(() => {});
+      return;
+    }
+    const it = items[i];
+    const top = document.createElement("div"); top.className = "flex items-center gap-2";
+    const q = document.createElement("p"); q.className = "flex-1 text-lg font-bold"; q.textContent = it.q;
+    top.append(q);
+    if (it.say) { const b = document.createElement("button"); b.type = "button"; b.className = "btn-ghost text-2xl"; b.textContent = "🔊"; b.onclick = () => speak(it.say); top.append(b); }
+    root.append(top);
+    const grid = document.createElement("div"); grid.className = "mt-3 grid gap-3"; grid.style.gridTemplateColumns = `repeat(${it.opts.length}, minmax(0,1fr))`;
+    it.opts.forEach(o => {
+      const parts = o.split(" "); const big = parts[0]; const label = parts.slice(1).join(" ");
+      const b = document.createElement("button"); b.type = "button";
+      b.className = "rounded-2xl border-2 border-stone-200 bg-white p-3 text-center hover:border-brand-400";
+      b.innerHTML = `<span class="block text-4xl">${big}</span><span class="block text-sm font-bold">${label}</span>`;
+      b.onclick = () => {
+        const ok = o === it.a; if (ok) right++;
+        grid.querySelectorAll("button").forEach(x => x.disabled = true);
+        b.classList.add(ok ? "border-emerald-500" : "border-rose-400", ok ? "bg-emerald-50" : "bg-rose-50");
+        speak(ok ? (bn ? "Yes! Well done!" : "Yes! Well done!") : "Good try! It's " + (it.a.split(" ").slice(1).join(" ") || it.a) + ".");
+        setTimeout(() => { i++; show(); if (items[i] && items[i].say) speak(items[i].say); }, 1400);
+      };
+      grid.append(b);
+    });
+    root.append(grid);
+  }
+  show();
+})();
+</script>
+{% endblock %}

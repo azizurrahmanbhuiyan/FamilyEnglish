@@ -70,10 +70,10 @@
 <section class="mt-16 card grid gap-6 p-8 md:grid-cols-[2fr_1fr] md:items-center">
   <div>
     <h2 class="font-display text-3xl font-bold">Try phonics free. One plan for the whole family.</h2>
-    <p class="mt-2 text-stone-600">All 42 sounds stay free for everyone. For everything else, a parent, grandparent or other elder pays with bKash or Nagad — and up to 6 people learn: ৳{{ prices.monthly }} a month, ৳{{ prices.half_year }} for 6 months or ৳{{ prices.year }} a year.</p>
+    <p class="mt-2 text-stone-600">All 42 sounds stay free for everyone. For everything else, a parent, grandparent or other elder pays with bKash or Nagad — and up to 6 people learn: {{ sym }}{{ prices.monthly }} a month, {{ sym }}{{ prices.quarter }} for 3 months, {{ sym }}{{ prices.half_year }} for 6 months or {{ sym }}{{ prices.year }} a year.</p>
   </div>
   <div class="text-center">
-    <p class="font-display text-5xl font-semibold text-brand-700">৳{{ prices.monthly }}</p>
+    <p class="font-display text-5xl font-semibold text-brand-700">{{ sym }}{{ prices.monthly }}</p>
     <p class="text-stone-500">per month · whole family</p>
     <a href="{% url 'core:pricing' %}" class="btn-primary mt-4">See the plans</a>
   </div>

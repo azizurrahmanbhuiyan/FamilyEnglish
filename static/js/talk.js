@@ -73,6 +73,7 @@
       post(C.urls.reply, { text: text, confidence: confidence, seconds: seconds }).then(function (d) {
         busy = false;
         if (d.reply) bubble({ role: 'assistant', content: d.reply, tip: d.tip }, true);
+        if (d.note && window.feMicToast) window.feMicToast(d.note);
         status.textContent = d.done ? 'Great talk! Tap Finish to see your report.' : 'Tap the microphone and answer';
         if (d.done) document.getElementById('t-finish').classList.add('s-btn');
       }).catch(function () { busy = false; status.textContent = 'Network problem — please try again.'; });

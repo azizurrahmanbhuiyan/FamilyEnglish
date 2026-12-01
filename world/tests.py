@@ -273,3 +273,33 @@ class PasswordTests(TestCase):
         self.assertEqual(r.status_code, 200)
         self.user.refresh_from_db()
         self.assertTrue(self.user.check_password("another-pass-88"))
+
+
+class ManualActivationTests(TestCase):
+    """When the sign-up email never arrives, staff can activate the account by hand."""
+
+    def setUp(self):
+        self.u = User.objects.create_user("new@example.com", "new@example.com", "a-good-pass-9", first_name="Rumi", is_active=False)
+
+    def test_command_lists_and_activates(self):
+        from io import StringIO
+        from django.core.management import call_command
+        out = StringIO()
+        call_command("activate_signup", "--waiting", stdout=out)
+        self.assertIn("new@example.com", out.getvalue())
+        call_command("activate_signup", "New@Example.com", stdout=StringIO())
+        self.u.refresh_from_db()
+        self.assertTrue(self.u.is_active)
+        self.assertTrue(Family.objects.filter(owner=self.u, name="Rumi's family").exists())
+        self.assertTrue(self.client.login(username="new@example.com", password="a-good-pass-9"))
+
+    def test_admin_action(self):
+        admin = User.objects.create_superuser("boss@example.com", "boss@example.com", "boss-pass-99")
+        self.client.force_login(admin)
+        r = self.client.get("/admin/auth/user/?waiting=yes")
+        self.assertContains(r, "new@example.com")
+        self.assertNotContains(r, "boss@example.com</a>")
+        self.client.post("/admin/auth/user/", {"action": "activate_signups", "_selected_action": [self.u.pk]})
+        self.u.refresh_from_db()
+        self.assertTrue(self.u.is_active)
+        self.assertEqual(Family.objects.filter(owner=self.u).count(), 1)

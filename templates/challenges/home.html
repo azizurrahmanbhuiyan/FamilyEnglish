@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load fe_ui %}
+{% block title %}{% tr "30-day challenges" "৩০ দিনের চ্যালেঞ্জ" %}{% endblock %}
+{% block content %}
+<h1 class="font-display text-3xl font-bold">🔥 {% tr "30-day challenges" "৩০ দিনের চ্যালেঞ্জ" %}</h1>
+<p class="mt-1 text-stone-600 prose-bn">{% tr "15–20 minutes a day. A new lesson opens every day for 30 days, then a final test and a certificate you can share." "দিনে ১৫–২০ মিনিট। ৩০ দিন প্রতিদিন একটি নতুন পাঠ খোলে, শেষে ফাইনাল টেস্ট আর শেয়ার করার মতো সার্টিফিকেট।" %}</p>
+<p class="mt-1 text-sm font-semibold text-emerald-700">🎁 {% tr "Days 1 and 2 of every challenge are free." "প্রতিটি চ্যালেঞ্জের ১ম ও ২য় দিন ফ্রি।" %}</p>
+{% for g in groups %}
+<h2 class="mt-8 text-xl font-extrabold">{% if lang == "bn" %}{{ g.bn }}{% else %}{{ g.name }}{% endif %}</h2>
+<div class="mt-3 grid gap-4 sm:grid-cols-2">
+  {% for c in g.rows %}
+  <a href="{% url 'challenges:detail' c.slug %}" class="card block p-5 transition hover:-translate-y-0.5">
+    <div class="flex items-center gap-3"><span class="text-4xl">{{ c.emoji }}</span>
+      <div><p class="text-lg font-extrabold">{{ c.title }}</p><p class="font-bn text-sm text-stone-500">{{ c.title_bn }}</p></div></div>
+    <p class="mt-2 text-sm text-stone-600 prose-bn">{% if lang == "bn" %}{{ c.about_bn }}{% else %}{{ c.about }}{% endif %}</p>
+    <p class="mt-3 text-sm font-bold text-brand-700">{{ c.level }} · {% if c.enrolled %}{% if c.enrolled.finished_at %}🏅 {% tr "Finished" "শেষ" %}{% else %}{{ c.done }}/30 {% tr "days" "দিন" %}{% endif %}{% else %}{% tr "Start" "শুরু করুন" %} →{% endif %}</p>
+  </a>
+  {% endfor %}
+</div>
+{% endfor %}
+{% endblock %}

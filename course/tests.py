@@ -58,7 +58,7 @@ class ContentTests(Base):
 
     def test_reseed_is_safe(self):
         call_command("seed_course", verbosity=0)
-        self.assertEqual(CourseLesson.objects.count(), 118)  # 75 skill lessons + 30 British pronunciation + 13 handbook lessons
+        self.assertEqual(CourseLesson.objects.count(), 198)  # 75 skill + 30 British pronunciation + 13 handbook + 80 exam-prep lessons
 
 
 class GradingTests(TestCase):
@@ -158,7 +158,7 @@ class LessonFlowTests(Base):
             l = CourseLesson.objects.filter(band=band).first()
             r = self.client.get(reverse("course:lesson", args=[l.slug]))
             self.assertEqual(r.status_code, 402)
-            self.assertContains(r, "299", status_code=402)
+            self.assertContains(r, "399", status_code=402)
         self.assertEqual(self.client.get(reverse("course:level_test")).status_code, 402)
         self.assertEqual(self.client.get(reverse("course:home")).status_code, 200)
 
@@ -416,3 +416,37 @@ class HandbookTests(Base):
         plan = tracks.build_track_plan(self.mum, "ielts", 5, 20, date(2026, 12, 6))
         got = set(plan.days.filter(kind="course").values_list("course_lesson__slug", flat=True))
         self.assertTrue({"pr-h19", "pr-h20", "pr-h21"} <= got, got)
+
+
+class ExamPrepTests(Base):
+    def test_every_test_has_four_modules_with_lessons(self):
+        from .content.exams import EXAMS, MODULES
+        self.assertEqual(len(EXAMS), 10)
+        for e in EXAMS:
+            for skill in MODULES:
+                n = CourseLesson.objects.filter(exam=e["slug"], skill=skill).count()
+                self.assertGreaterEqual(n, 2, (e["slug"], skill))
+                self.assertIn(skill, e["format"])
+
+    def test_pages(self):
+        r = self.client.get(reverse("course:exams"))
+        for name in ["IELTS", "PTE Academic", "TOEFL iBT", "Duolingo English Test", "TOEIC", "Trinity GESE &amp; ISE"]:
+            self.assertContains(r, name)
+        r = self.client.get(reverse("course:exam", args=["pte"]))
+        for mod in ["Listening", "Speaking", "Reading", "Writing", "Write from Dictation", "Summarize Group Discussion"]:
+            self.assertContains(r, mod)
+        r = self.client.get(reverse("course:lesson", args=["ex-ielts-rd1"]))
+        self.assertContains(r, "True, False, Not Given")
+        self.assertContains(r, reverse("course:exam", args=["ielts"]))
+        self.assertEqual(self.client.get(reverse("course:exam", args=["nope"])).status_code, 404)
+
+    def test_exam_lessons_stay_out_of_the_general_course(self):
+        from . import path as P
+        self.assertFalse([l for l in P.build_path(self.mum) if l.exam])
+        r = self.client.get(reverse("course:skill", args=["reading"]))
+        self.assertNotContains(r, "True, False, Not Given")
+
+    def test_free_family_is_asked_to_choose_a_plan(self):
+        Family.objects.filter(pk=self.family.pk).update(paid_until=None)
+        self.assertEqual(self.client.get(reverse("course:exam", args=["ielts"])).status_code, 402)
+        self.assertEqual(self.client.get(reverse("course:exams")).status_code, 200)

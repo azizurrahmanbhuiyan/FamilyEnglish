@@ -70,6 +70,7 @@ INSTALLED_APPS = [
     "api",
     "world",
     "talk",
+    "challenges",
 ]
 
 MIDDLEWARE = [
@@ -162,9 +163,12 @@ LOGOUT_REDIRECT_URL = "core:home"
 
 # FamilyEnglish product settings
 FAMILY_MAX_LEARNERS = 6
-FREE_TRIAL_DAYS = int(os.environ.get("FE_FREE_TRIAL_DAYS", "60"))  # every family gets everything free for 60 days from sign-up
+FREE_TRIAL_DAYS = int(os.environ.get("FE_FREE_TRIAL_DAYS", "30"))  # every family gets everything free for 1 month from sign-up
 # Optional: give families who joined earlier their free days from this date (YYYY-MM-DD). Empty = from sign-up only.
 FREE_TRIAL_FROM = os.environ.get("FE_FREE_TRIAL_FROM", "")
+# Families who signed up before this date were promised 60 free days; they keep them.
+FREE_TRIAL_OLD_UNTIL = os.environ.get("FE_FREE_TRIAL_OLD_UNTIL", "2026-12-02")
+FREE_TRIAL_OLD_DAYS = int(os.environ.get("FE_FREE_TRIAL_OLD_DAYS", "60"))
 if len(sys.argv) > 1 and sys.argv[1] == "test":
     FREE_TRIAL_DAYS = 0  # the tests check the free/paid lock rules; the free month has its own test
 
@@ -194,6 +198,11 @@ AI_API_KEY = os.environ.get("FE_AI_API_KEY", "")
 AI_MODEL = os.environ.get("FE_AI_MODEL", "claude-haiku-5-5")
 AI_DAILY_LIMIT = int(os.environ.get("FE_AI_DAILY_LIMIT", "20"))   # AI replies per learner per day
 TALK_AI_DAILY_LIMIT = int(os.environ.get("FE_TALK_AI_DAILY_LIMIT", "60"))  # AI calls per learner per day in Talk lessons
+# One shared daily AI allowance for the whole family (Talk + tutor + feedback), so a family of 6 costs
+# about the same as a family of 2. No learner may use more than this share of it. After that, the
+# built-in (non-AI) replies keep everything working until midnight.
+AI_FAMILY_DAILY_LIMIT = int(os.environ.get("FE_AI_FAMILY_DAILY_LIMIT", "120"))
+AI_LEARNER_SHARE = float(os.environ.get("FE_AI_LEARNER_SHARE", "0.5"))
 # The AI level test uses a stronger model to mark writing and speaking and to write the report.
 AI_TEST_MODEL = os.environ.get("FE_AI_TEST_MODEL", "claude-sonnet-5-5")
 
@@ -221,8 +230,9 @@ EMAIL_HOST_PASSWORD = os.environ.get("FE_EMAIL_PASSWORD", "")
 EMAIL_USE_SSL = EMAIL_PORT == 465
 EMAIL_USE_TLS = EMAIL_PORT == 587
 EMAIL_TIMEOUT = 20
-EMAIL_BACKEND = ("django.core.mail.backends.smtp.EmailBackend" if EMAIL_HOST
-                 else "django.core.mail.backends.console.EmailBackend")
+# SMTP if FE_EMAIL_HOST is set; if that fails or is empty, the server's own sendmail (cPanel Exim); else the console.
+EMAIL_BACKEND = os.environ.get("FE_EMAIL_BACKEND", "familyenglish.mail.AutoBackend")
+SENDMAIL_PATH = os.environ.get("FE_SENDMAIL", "/usr/sbin/sendmail")
 DEFAULT_FROM_EMAIL = os.environ.get("FE_EMAIL_FROM", EMAIL_HOST_USER or "FamilyEnglish <noreply@familyenglish.global>")
 
 # SMS codes: "none" (email only), "bulksmsbd" (Bangladesh) or "twilio" (most countries).

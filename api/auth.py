@@ -33,7 +33,7 @@ def learner_of(request):
 
 
 class HasPaidPlan(BasePermission):
-    message = "This part is in the family plan (৳299 a month). Phonics and the first unit are free."
+    message = "This part is in the family plan (from ৳399 or $4 a month). Phonics and the first unit are free."
 
     def has_permission(self, request, view):
         return family_of(request).has_full_access

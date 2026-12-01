@@ -3,9 +3,14 @@
 {% block title %}{{ lesson.title }}{% endblock %}
 {% block content %}
 <nav class="text-sm font-bold text-stone-400">
+  {% if exam_info %}
+  <a href="{% url 'course:exams' %}" class="hover:text-brand-600">{% tr "Exam preparation" "পরীক্ষার প্রস্তুতি" %}</a> ›
+  <a href="{% url 'course:exam' exam_info.slug %}#{{ lesson.skill }}" class="hover:text-brand-600">{{ exam_info.emoji }} {{ exam_info.name }} · {{ lesson.emoji }} {% if lang == "bn" %}{{ lesson.skill_bn }}{% else %}{{ lesson.get_skill_display }}{% endif %}</a>
+  {% else %}
   <a href="{% url 'course:home' %}" class="hover:text-brand-600">{% tr "My course" "আমার কোর্স" %}</a> ›
   <a href="{% url 'course:skill' lesson.skill %}" class="hover:text-brand-600">{{ lesson.emoji }} {% if lang == "bn" %}{{ lesson.skill_bn }}{% else %}{{ lesson.get_skill_display }}{% endif %}</a> ›
   <span class="band-{{ lesson.band }} band-pill">{% if lang == "bn" %}{{ lesson.band_bn }}{% else %}{{ lesson.get_band_display }}{% endif %} · {{ lesson.order }}/5</span>
+  {% endif %}
 </nav>
 
 <div class="mt-3 flex flex-wrap items-start gap-4">

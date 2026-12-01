@@ -12,6 +12,7 @@ urlpatterns = [
     path("me/", include("growth.urls")),
     path("app/", include("studio.urls")),
     path("talk/", include("talk.urls")),
+    path("challenges/", include("challenges.urls")),
     path("api/v1/", include("api.urls")),
     path("", include("world.urls")),
     path("", include("core.urls")),

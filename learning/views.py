@@ -619,3 +619,30 @@ def phonics_week(request, n):
     return render(request, "learning/phonics_week.html", {
         "m": m, "lessons": [(l, list(l.items.all())) for l in lessons], "n": n,
         "prev": n - 1 if n > 1 else None, "next": n + 1 if n < 36 else None})
+
+
+# ------------------------------------------------------------------ Listening First (before Week 1)
+
+@learner_required
+def listening_first(request, n=None):
+    """10 free days of sound games for 3–4-year-olds, before the Phonics Year starts."""
+    from django.http import JsonResponse
+
+    from growth.engine import award
+    from . import listening_first as LF
+
+    if n is None:
+        done = set(request.session.get(f"lf_done_{request.learner.pk}", []))
+        return render(request, "learning/listening_first.html", {"days": list(enumerate(LF.DAYS, 1)), "done": done})
+    if not 1 <= n <= len(LF.DAYS):
+        raise Http404
+    if request.method == "POST":
+        done = set(request.session.get(f"lf_done_{request.learner.pk}", []))
+        done.add(n)
+        request.session[f"lf_done_{request.learner.pk}"] = sorted(done)
+        got = award(request.learner, 5, f"Listening First day {n}", key=f"lf:{request.learner.pk}:{n}")
+        return JsonResponse({"ok": True, "xp": 5 if got else 0})
+    day = LF.DAYS[n - 1]
+    return render(request, "learning/listening_day.html", {
+        "n": n, "day": day, "items": day["items"], "total": len(LF.DAYS),
+        "prev": n - 1 if n > 1 else None, "next": n + 1 if n < len(LF.DAYS) else None})

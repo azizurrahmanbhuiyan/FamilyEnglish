@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% load fe_ui fe %}
+{% block title %}{{ exam.name }} — {% tr "preparation" "প্রস্তুতি" %}{% endblock %}
+{% block content %}
+<nav class="text-sm font-bold text-stone-400"><a href="{% url 'course:home' %}" class="hover:text-brand-600">{% tr "My course" "আমার কোর্স" %}</a> › <a href="{% url 'course:exams' %}" class="hover:text-brand-600">{% tr "Exam preparation" "পরীক্ষার প্রস্তুতি" %}</a> › {{ exam.name }}</nav>
+<div class="mt-2 flex flex-wrap items-center gap-3">
+  <span class="text-5xl">{{ exam.emoji }}</span>
+  <div class="flex-1"><h1 class="font-display text-3xl font-bold">{{ exam.name }}</h1>
+    <p class="text-sm font-semibold text-stone-500">{{ exam.scores }} · {{ passed }}/{{ total }} {% tr "lessons passed" "পাঠ পাস" %}</p></div>
+</div>
+<p class="mt-3 text-stone-600 prose-bn">{% if lang == "bn" %}{{ exam.who_bn }}{% else %}{{ exam.who }}{% endif %}</p>
+<p class="mt-1 text-xs text-stone-500">{% tr "Check the latest format and dates on the official website:" "সর্বশেষ ফরম্যাট ও তারিখ অফিসিয়াল ওয়েবসাইটে দেখুন:" %} <b>{{ exam.site }}</b></p>
+{% if exam.slug == "ielts" %}<p class="mt-3 rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">🎯 {% tr "More IELTS speaking: band 6, 7 and 8 topic courses with model answers." "আরও IELTS স্পিকিং: ব্যান্ড ৬, ৭ ও ৮-এর টপিক কোর্স, মডেল উত্তরসহ।" %} <a class="underline" href="{% url 'studio:ielts' %}">{% tr "Open" "খুলুন" %} →</a></p>{% endif %}
+
+<div class="mt-5 flex flex-wrap gap-2">
+  {% for m in modules %}<a href="#{{ m.skill }}" class="btn-ghost !py-1.5 text-sm">{{ m.emoji }} {% if lang == "bn" %}{{ m.bn }}{% else %}{{ m.name }}{% endif %} · {{ m.passed }}/{{ m.lessons|length }}</a>{% endfor %}
+</div>
+
+{% for m in modules %}
+<section id="{{ m.skill }}" class="mt-6 card p-5">
+  <h2 class="text-xl font-extrabold">{{ m.emoji }} {{ m.name }} <span class="font-bn text-base font-semibold text-stone-500">{{ m.bn }}</span></h2>
+  <p class="mt-1 text-sm text-stone-600 prose-bn">{% if lang == "bn" %}{{ m.format_bn }}{% else %}{{ m.format }}{% endif %}</p>
+  <ul class="mt-3 space-y-2">
+    {% for l in m.lessons %}
+    <li><a href="{% url 'course:lesson' l.slug %}" class="flex items-center gap-3 rounded-xl border border-stone-200 p-3 hover:border-brand-500">
+      <span class="text-xl">{% if l.prog.passed %}✅{% elif l.prog %}🟡{% else %}⚪{% endif %}</span>
+      <span class="flex-1"><b>{{ l.title }}</b><span class="block font-bn text-sm text-stone-500">{{ l.title_bn }}</span></span>
+      <span class="text-xs font-bold text-stone-500">{% if l.prog.passed %}{{ l.prog.stars|stars }}{% else %}⏱ {{ l.minutes }} min{% endif %}</span>
+    </a></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% load fe_ui static %}
+{% block title %}{{ ch.title }} · {% tr "Final test" "ফাইনাল টেস্ট" %}{% endblock %}
+{% block content %}
+<nav class="text-sm font-bold text-stone-400"><a href="{% url 'challenges:detail' ch.slug %}" class="hover:text-brand-600">{{ ch.emoji }} {{ ch.title }}</a> › {% tr "Final test" "ফাইনাল টেস্ট" %}</nav>
+<h1 class="mt-2 font-display text-3xl font-bold">📝 {% tr "Final test" "ফাইনাল টেস্ট" %}</h1>
+<p class="mt-1 text-stone-600">{% tr "20 questions from all 30 days. Score" "৩০ দিনের সব থেকে ২০টি প্রশ্ন। সার্টিফিকেটের জন্য" %} {{ pass }}% {% tr "or more to get your certificate. You can retake it." "বা বেশি পেতে হবে। আবার দেওয়া যায়।" %}</p>
+{% if e.final_score is not None %}<p class="mt-1 text-sm font-bold">{% tr "Your best so far" "এ পর্যন্ত সর্বোচ্চ" %}: {{ e.final_score }}%</p>{% endif %}
+<div id="ch-ex" class="card mt-5 p-5" data-post="{% url 'challenges:final' ch.slug %}"></div>
+<div id="ch-after" class="mt-4 hidden flex flex-wrap gap-2">
+  <a href="{% url 'challenges:certificate' ch.slug %}" class="btn-primary">🏅 {% tr "Certificate" "সার্টিফিকেট" %}</a>
+  <a href="{% url 'challenges:final' ch.slug %}" class="btn-ghost">🔁 {% tr "Try again" "আবার চেষ্টা" %}</a>
+</div>
+{{ items|json_script:"ch-items" }}
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/challenge.js' %}"></script>{% endblock %}

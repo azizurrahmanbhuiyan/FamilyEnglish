@@ -70,3 +70,40 @@ class PhonicsYearTests(TestCase):
         self.assertContains(r, "Term 3")
         self.assertContains(r, "Mina")
         self.assertContains(r, "75%")
+
+
+class ListeningFirstAndStoriesTests(TestCase):
+    def test_content(self):
+        from learning import listening_first as LF
+        from learning.phonics_year import QUESTIONS
+        from learning.seed.phonics_year import TEXTS, weeks
+        self.assertEqual(len(LF.DAYS), 10)
+        for d in LF.DAYS:
+            self.assertEqual(len(d["steps"]), 3)
+            self.assertGreaterEqual(len(d["items"]), 4)
+            for it in d["items"]:
+                self.assertIn(it["a"], it["opts"])
+        used = [d["text"] for w in weeks() for d in w["days"] if str(d.get("text", "")).startswith("s_")]
+        self.assertEqual(len(used), 10)
+        for k in used:
+            self.assertIn(k, TEXTS)
+            self.assertEqual(len(QUESTIONS[k]), 3)
+            for q, a, c in QUESTIONS[k]:
+                self.assertIn(a, [x.strip() for x in c.split(",")])
+
+    def test_pages(self):
+        from django.contrib.auth import get_user_model
+        from django.urls import reverse
+        from core.models import Family, Learner
+        u = get_user_model().objects.create_user("lf@example.com", "lf@example.com", "safe-pass-123")
+        fam = Family.objects.create(name="LF", owner=u)
+        kid = Learner.objects.create(family=fam, name="Tia", role="child", birth_year=2022)
+        self.client.force_login(u)
+        s = self.client.session; s["learner_id"] = kid.pk; s.save()
+        self.assertContains(self.client.get(reverse("learning:listening_first")), "Robot talk")
+        r = self.client.get(reverse("learning:listening_day", args=[8]))
+        self.assertContains(r, "lf-items")
+        self.assertEqual(self.client.get(reverse("learning:listening_day", args=[11])).status_code, 404)
+        self.assertEqual(self.client.post(reverse("learning:listening_day", args=[1])).json()["xp"], 5)
+        self.assertEqual(self.client.post(reverse("learning:listening_day", args=[1])).json()["xp"], 0)
+        self.assertContains(self.client.get(reverse("learning:listening_first")), "✓")

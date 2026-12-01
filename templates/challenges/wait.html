@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% load fe_ui %}
+{% block title %}{{ ch.title }}{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-md py-10 text-center">
+  <p class="text-6xl">{% if final %}📝{% else %}⏳{% endif %}</p>
+  {% if final %}
+  <h1 class="mt-3 text-2xl font-extrabold">{% tr "Almost there!" "আর একটু!" %}</h1>
+  <p class="mt-2 text-stone-600">{% tr "Finish all 30 days to unlock the final test." "ফাইনাল টেস্ট খুলতে ৩০টি দিনই শেষ করুন।" %} {{ left }} {% tr "days left." "দিন বাকি।" %}</p>
+  {% else %}
+  <h1 class="mt-3 text-2xl font-extrabold">{% tr "Day" "দিন" %} {{ n }} {% tr "isn't open yet" "এখনো খোলেনি" %}</h1>
+  <p class="mt-2 text-stone-600 prose-bn">{% tr "One new day opens every day — that's how the habit grows. Come back tomorrow!" "প্রতিদিন একটি নতুন দিন খোলে — এভাবেই অভ্যাস গড়ে ওঠে। কাল আবার আসুন!" %}</p>
+  {% endif %}
+  <a href="{% url 'challenges:detail' ch.slug %}" class="btn-primary mt-5">{{ ch.emoji }} {{ ch.title }}</a>
+</div>
+{% endblock %}

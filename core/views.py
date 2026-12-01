@@ -15,7 +15,7 @@ from learning.planner import streak
 from .forms import (INPUT, FamilyForm, LearnerForm, ManagerForm, PaymentForm, PinForm,
                     SignupForm)
 from . import sslcommerz
-from .models import PLAN_PRICES_BDT, PLAN_PRICES_USD, Family, FamilyManager, Learner, PaymentRequest, Plan, plan_price
+from .models import PAID_PLANS, PLAN_PRICES_BDT, PLAN_PRICES_USD, Family, FamilyManager, Learner, PaymentRequest, Plan, plan_cards, plan_price
 from .utils import family_required, get_family
 
 
@@ -40,11 +40,9 @@ class FamilyLoginView(LoginView):
 
 def price_context(country):
     """Prices to show: taka in Bangladesh, US dollars elsewhere."""
-    if (country or "BD") == "BD":
-        return {"prices": PLAN_PRICES_BDT, "sym": "৳", "usd": False}
-    per = {k: f"{v / m:.2f}" for k, v, m in ((Plan.HALF_YEAR, PLAN_PRICES_USD[Plan.HALF_YEAR], 6),
-                                             (Plan.YEAR, PLAN_PRICES_USD[Plan.YEAR], 12))}
-    return {"prices": PLAN_PRICES_USD, "sym": "$", "usd": True, "per_month": per}
+    bd = (country or "BD") == "BD"
+    return {"prices": PLAN_PRICES_BDT if bd else PLAN_PRICES_USD, "sym": "৳" if bd else "$", "usd": not bd,
+            "cards": plan_cards(country)}
 
 
 def home(request):
@@ -247,7 +245,7 @@ def pay(request):
         messages.success(request, "Thank you! We will confirm your payment shortly and switch "
                                   "the whole family to the new plan.")
         return redirect("core:family")
-    plans = [(p, *plan_price(p, fam.country)) for p in (Plan.MONTHLY, Plan.HALF_YEAR, Plan.YEAR)]
+    plans = [(p, *plan_price(p, fam.country)) for p in PAID_PLANS]
     return render(request, "core/pay.html", {
         "form": form, "family": fam, "prices": PLAN_PRICES_BDT, **price_context(fam.country),
         "plans": [{"code": p, "name": Plan(p).label, "currency": c, "amount": a} for p, c, a in plans],
@@ -262,7 +260,7 @@ def pay_online(request):
     """Start an SSLCommerz payment (card, mobile banking, internet banking)."""
     fam = request.family
     plan = request.POST.get("plan")
-    if plan not in (Plan.MONTHLY, Plan.HALF_YEAR, Plan.YEAR) or not sslcommerz.enabled():
+    if plan not in PAID_PLANS or not sslcommerz.enabled():
         return redirect("core:pay")
     currency, amount = plan_price(plan, fam.country)
     p = PaymentRequest.objects.create(

@@ -48,9 +48,12 @@ def signup(request):
         Profile.objects.update_or_create(user=user, defaults={"country": d["country"], "phone": d["phone_e164"], "language": d["language"]})
         request.session["lang"] = d["language"]
         request.session["signup"] = {"user": user.pk, "family_name": d.get("family_name") or "", "relation": d.get("relation") or ""}
-        _, places = otp.send_code(user, OneTimeCode.Purpose.SIGNUP, d["language"])
+        code, places = otp.send_code(user, OneTimeCode.Purpose.SIGNUP, d["language"])
         request.session["otp_user"], request.session["otp_purpose"] = user.pk, "signup"
-        messages.success(request, text("We sent a 6-digit code to", d["language"]) + " " + ", ".join(places))
+        if getattr(code, "email_failed", False):
+            messages.warning(request, text("We could not send the email just now. Wait a minute and tap 'Send the code again'. If it still doesn't arrive, check your spam folder or write to us.", d["language"], "এই মুহূর্তে ইমেইল পাঠানো যায়নি। এক মিনিট পর 'আবার কোড পাঠান' চাপুন। তবুও না এলে স্প্যাম ফোল্ডার দেখুন বা আমাদের লিখুন।"))
+        else:
+            messages.success(request, text("We sent a 6-digit code to", d["language"]) + " " + ", ".join(places))
         return redirect("world:verify")
     return render(request, "world/signup.html", {"form": form, "inviter": inviter, "extra_days": settings.REFERRAL_EXTRA_TRIAL_DAYS,
                                                  "country_data": _country_data(lang), "sms_on": otp.sms_enabled()})
@@ -83,8 +86,11 @@ def resend(request):
     if user:
         ok, wait = otp.can_send(user)
         if ok:
-            _, places = otp.send_code(user, request.session.get("otp_purpose", "signup"), lang)
-            messages.success(request, text("We sent a new code to", lang) + " " + ", ".join(places))
+            code, places = otp.send_code(user, request.session.get("otp_purpose", "signup"), lang)
+            if getattr(code, "email_failed", False):
+                messages.warning(request, text("We could not send the email just now. Wait a minute and tap 'Send the code again'. If it still doesn't arrive, check your spam folder or write to us.", lang, "এই মুহূর্তে ইমেইল পাঠানো যায়নি। এক মিনিট পর 'আবার কোড পাঠান' চাপুন। তবুও না এলে স্প্যাম ফোল্ডার দেখুন বা আমাদের লিখুন।"))
+            else:
+                messages.success(request, text("We sent a new code to", lang) + " " + ", ".join(places))
         else:
             messages.warning(request, text("Please wait before asking for another code. Seconds:", lang) + f" {wait}")
     else:

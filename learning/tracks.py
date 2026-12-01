@@ -124,7 +124,7 @@ def stage_items(stage):
                    .order_by("module__level__number", "module__order", "order"))
     topics = list(TalkTopic.objects.filter(group__in=stage["topics"]).order_by("group", "order"))
     course = [c for band in stage["bands"]
-              for c in sorted(CourseLesson.objects.filter(band=band).exclude(slug__startswith="pr-"),
+              for c in sorted(CourseLesson.objects.filter(band=band, exam="").exclude(slug__startswith="pr-"),
                               key=lambda c: (c.order, c.skill))]
     pron = [c for band in stage.get("pron", [])
             for c in CourseLesson.objects.filter(band=band, slug__startswith="pr-").order_by("order")]

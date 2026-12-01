@@ -22,7 +22,7 @@
   </div>
   <div class="mt-4 space-y-2">
     {% if not is_open %}
-      <a class="flex items-center gap-3 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2" href="{% url 'core:pricing' %}">{% icon "lock" "ico ico-sm" %} <span class="flex-1 font-bold">{% tr "This day opens with the family plan (from ৳299 a month)" "এই দিনটি ফ্যামিলি প্ল্যানে খুলবে (মাসে ৳২৯৯ থেকে)" %}</span>{% icon "arrow" "ico ico-sm" %}</a>
+      <a class="flex items-center gap-3 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2" href="{% url 'core:pricing' %}">{% icon "lock" "ico ico-sm" %} <span class="flex-1 font-bold">{% tr "This day opens with the family plan (from ৳399 a month)" "এই দিনটি ফ্যামিলি প্ল্যানে খুলবে (মাসে ৳৩৯৯ থেকে)" %}</span>{% icon "arrow" "ico ico-sm" %}</a>
     {% elif day.deck %}
       <a class="flex items-center gap-3 rounded-xl border border-stone-100 px-3 py-2 hover:bg-brand-50" href="{% url 'practice:word_week' day.deck.slug %}">{% icon "cards" "ico ico-sm" %} <span class="flex-1 font-bold">{% tr "Open the word week: listen, say, spell, write" "সাপ্তাহিক শব্দ খুলুন: শুনুন, বলুন, বানান, লিখুন" %}</span>{% icon "arrow" "ico ico-sm" %}</a>
       {% if day.kind == "review" and day.status != "done" %}<form method="post" action="{% url 'learning:day_done' day.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button class="btn-primary">{% tr "We practised it again" "আমরা আবার অনুশীলন করেছি" %} · +{{ day.xp }} XP</button></form>{% endif %}

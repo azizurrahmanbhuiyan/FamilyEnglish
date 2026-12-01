@@ -1,0 +1,127 @@
+"""Listening First: 10 short days (2 weeks) of sound games before Week 1 of the Phonics Year.
+
+For children aged about 3–4, or any child who is not ready for letters yet. No reading or writing:
+children learn to hear sounds — rhymes, syllables (claps), the first sound in a word, and
+"robot talk" (hearing c-a-t and saying cat). All games and wording are our own.
+
+Each day: title, goal, parent steps (English and Bangla, about 10 minutes), and 4–5 tap-the-picture
+items. An item has `say` (what the phone says aloud; empty when the parent should say it, e.g. single
+sounds, which phones can't say well), `q` (shown on screen), `opts` (emoji + word) and `a` (the right option).
+"""
+
+
+def I(q, a, opts, say=""):
+    return {"q": q, "a": a, "opts": opts, "say": say}
+
+
+def D(title, title_bn, goal, goal_bn, steps, items):
+    return {"title": title, "title_bn": title_bn, "goal": goal, "goal_bn": goal_bn, "steps": steps, "items": items}
+
+
+DAYS = [
+    # ---------------------------------------------------------------- week A: listening ears
+    D("Listening walk", "শোনার হাঁটা",
+      "Notice and name everyday sounds.", "চারপাশের শব্দ খেয়াল করা ও নাম বলা।",
+      [("Sit quietly together for one minute. Whisper: 'What can you hear?' (a fan, a bird, a car, a pressure cooker).",
+        "একসাথে এক মিনিট চুপ করে বসুন। ফিসফিস করে জিজ্ঞেস করুন: 'কী শুনতে পাচ্ছ?' (পাখা, পাখি, গাড়ি…)"),
+       ("Take a short walk in the home or yard. Stop three times and name one sound each time.",
+        "ঘরে বা উঠানে একটু হাঁটুন। তিনবার থেমে প্রতিবার একটা শব্দের নাম বলুন।"),
+       ("Play 'Who says?': you make an animal sound, your child names the animal. Then swap.",
+        "'কে বলে?' খেলুন: আপনি পশুর ডাক দিন, শিশু পশুর নাম বলুক। তারপর পালা বদল।")],
+      [I("Which animal says 'moo'?", "🐄 cow", ["🐄 cow", "🐶 dog", "🐱 cat"], "Which animal says moo?"),
+       I("Which animal says 'quack'?", "🦆 duck", ["🐔 hen", "🦆 duck", "🐐 goat"], "Which animal says quack?"),
+       I("Which one goes 'ring ring'?", "📞 phone", ["📞 phone", "🚗 car", "🌧️ rain"], "Which one goes ring ring?"),
+       I("Which animal says 'woof'?", "🐶 dog", ["🐱 cat", "🐮 cow", "🐶 dog"], "Which animal says woof?")]),
+    D("Rhyme time", "ছড়ার সময়",
+      "Hear that words can sound the same at the end.", "শব্দের শেষে একই রকম শব্দ শুনতে পাওয়া।",
+      [("Say pairs slowly and smile: cat – hat, sun – fun, bed – red. 'They sound the same at the end!'",
+        "ধীরে জোড়া বলুন: cat – hat, sun – fun, bed – red। 'শেষে একই রকম শোনায়!'"),
+       ("Say a nursery rhyme or a Bangla chhora your child knows, and stop before the last word. Let your child finish it.",
+        "শিশুর জানা একটি ছড়া বলুন, শেষ শব্দের আগে থামুন। শিশু শেষ করুক।"),
+       ("Silly rhymes: 'a cat in a ___ (hat)', 'a frog on a ___ (log)'.", "মজার ছড়া: 'a cat in a ___ (hat)', 'a frog on a ___ (log)'।")],
+      [I("Which one rhymes with 'cat'?", "🎩 hat", ["🎩 hat", "🐶 dog", "🐟 fish"], "Which one rhymes with cat?"),
+       I("Which one rhymes with 'bee'?", "🌳 tree", ["🌳 tree", "🚌 bus", "🍎 apple"], "Which one rhymes with bee?"),
+       I("Which one rhymes with 'log'?", "🐸 frog", ["🐟 fish", "🐸 frog", "🐱 cat"], "Which one rhymes with log?"),
+       I("Which one rhymes with 'sun'?", "🍞 bun", ["🌙 moon", "🍞 bun", "⭐ star"], "Which one rhymes with sun?")]),
+    D("Odd one out", "কোনটা আলাদা",
+      "Hear which word does not rhyme.", "কোন শব্দটা ছড়া মেলে না তা শোনা।",
+      [("Say three words, two that rhyme and one that doesn't: 'hat, mat, dog'. Ask: 'Which one is different?'",
+        "তিনটি শব্দ বলুন, দুটো মেলে একটা মেলে না: 'hat, mat, dog'। জিজ্ঞেস করুন: 'কোনটা আলাদা?'"),
+       ("Do five sets. Clap for every right answer.", "পাঁচবার করুন। প্রতিটি ঠিক উত্তরে তালি দিন।"),
+       ("Let your child make a set for you. Get one wrong on purpose so they can correct you!",
+        "শিশুকে আপনার জন্য একটা সেট বানাতে দিন। ইচ্ছে করে একটা ভুল করুন, যাতে সে ঠিক করে দেয়!")],
+      [I("hat, mat, dog — which one does NOT rhyme?", "🐶 dog", ["🎩 hat", "🧘 mat", "🐶 dog"], "hat, mat, dog. Which one does not rhyme?"),
+       I("bed, red, sun — which one does NOT rhyme?", "☀️ sun", ["🛏️ bed", "🔴 red", "☀️ sun"], "bed, red, sun. Which one does not rhyme?"),
+       I("cake, lake, fish — which one does NOT rhyme?", "🐟 fish", ["🎂 cake", "🏞️ lake", "🐟 fish"], "cake, lake, fish. Which one does not rhyme?"),
+       I("goat, boat, car — which one does NOT rhyme?", "🚗 car", ["🐐 goat", "⛵ boat", "🚗 car"], "goat, boat, car. Which one does not rhyme?")]),
+    D("Clap the beats", "তালি দিয়ে ভাগ করা",
+      "Hear the beats (syllables) in a word.", "শব্দের ভেতরের ভাগ (syllable) শোনা।",
+      [("Clap your child's name together: Ra-fi (2 claps), Mi-na (2), Sa-ma-ra (3).", "শিশুর নাম তালি দিয়ে বলুন: Ra-fi (২ তালি), Mi-na (২), Sa-ma-ra (৩)।"),
+       ("Clap food words: rice (1), man-go (2), ba-na-na (3).", "খাবারের নাম তালি দিন: rice (১), man-go (২), ba-na-na (৩)।"),
+       ("Jump instead of clapping for the last three words.", "শেষ তিনটা শব্দে তালির বদলে লাফ দিন।")],
+      [I("Clap 'banana'. How many claps?", "👏👏👏 3", ["👏 1", "👏👏 2", "👏👏👏 3"], "Clap banana. How many claps?"),
+       I("Clap 'cat'. How many claps?", "👏 1", ["👏 1", "👏👏 2", "👏👏👏 3"], "Clap cat. How many claps?"),
+       I("Clap 'mango'. How many claps?", "👏👏 2", ["👏 1", "👏👏 2", "👏👏👏 3"], "Clap mango. How many claps?"),
+       I("Clap 'elephant'. How many claps?", "👏👏👏 3", ["👏 1", "👏👏 2", "👏👏👏 3"], "Clap elephant. How many claps?")]),
+    D("Long and short words", "লম্বা ও ছোট শব্দ",
+      "Compare short and long words by their beats.", "তালি গুনে ছোট ও লম্বা শব্দ তুলনা করা।",
+      [("Put three things on the table (a cup, a pencil, a banana). Clap each name and count.",
+        "টেবিলে তিনটা জিনিস রাখুন (কাপ, পেনসিল, কলা)। প্রতিটির নাম তালি দিয়ে গুনুন।"),
+       ("Ask: 'Which word is the longest?' Line them up from short to long.", "জিজ্ঞেস করুন: 'কোন শব্দটা সবচেয়ে লম্বা?' ছোট থেকে লম্বা সাজান।"),
+       ("Clap the names of everyone in the family. Who has the longest name?", "পরিবারের সবার নাম তালি দিন। কার নাম সবচেয়ে লম্বা?")],
+      [I("Which word is LONGER?", "🦋 butterfly", ["🐜 ant", "🦋 butterfly"], "Which word is longer? ant, or butterfly?"),
+       I("Which word is SHORTER?", "☀️ sun", ["☀️ sun", "☂️ umbrella"], "Which word is shorter? sun, or umbrella?"),
+       I("Clap 'pencil'. How many claps?", "👏👏 2", ["👏 1", "👏👏 2", "👏👏👏 3"], "Clap pencil. How many claps?"),
+       I("Clap 'dog'. How many claps?", "👏 1", ["👏 1", "👏👏 2", "👏👏👏 3"], "Clap dog. How many claps?")]),
+    # ---------------------------------------------------------------- week B: sounds in words
+    D("I spy: /s/ and /m/", "আমি দেখি: /s/ ও /m/",
+      "Hear the first sound in a word.", "শব্দের প্রথম ধ্বনি শোনা।",
+      [("Say the sound, not the letter name: /sss/ like a snake, /mmm/ like yummy food.", "অক্ষরের নাম নয়, ধ্বনি বলুন: সাপের মতো /সসস/, মজার খাবারের মতো /মমম/।"),
+       ("Play I spy: 'I spy with my little eye something that starts with /sss/' (sock, sofa, spoon).",
+        "'I spy' খেলুন: 'I spy… /sss/ দিয়ে শুরু' (sock, sofa, spoon)।"),
+       ("Stretch the first sound when you say words today: 'mmmango', 'ssssun'.", "আজ শব্দ বলার সময় প্রথম ধ্বনি টেনে বলুন: 'mmmango', 'ssssun'।")],
+      [I("Which one starts like 'sun'?", "🧦 sock", ["🧦 sock", "🐶 dog", "🍎 apple"], "Which one starts like sun?"),
+       I("Which one starts like 'mango'?", "🌙 moon", ["🐟 fish", "🌙 moon", "🚌 bus"], "Which one starts like mango?"),
+       I("Which one starts like 'mum'?", "🐒 monkey", ["🐒 monkey", "🐍 snake", "🦆 duck"], "Which one starts like mum?"),
+       I("Which one starts like 'sofa'?", "⭐ star", ["⭐ star", "🐄 cow", "🐱 cat"], "Which one starts like sofa?")]),
+    D("I spy: /t/, /p/, /b/", "আমি দেখি: /t/, /p/, /b/",
+      "Hear more first sounds.", "আরও প্রথম ধ্বনি শোনা।",
+      [("Short sounds: /t/ (a little tap), /p/ (a puff of air — hold a hand in front of your mouth), /b/ (a bounce).",
+        "ছোট ধ্বনি: /t/ (হালকা টোকা), /p/ (মুখের সামনে হাত রাখলে বাতাস লাগে), /b/ (লাফানো বলের মতো)।"),
+       ("Sort toys or pictures into two piles: starts with /p/ or /b/.", "খেলনা বা ছবি দুই ভাগ করুন: /p/ দিয়ে শুরু, না /b/ দিয়ে।"),
+       ("Silly sentence: 'Ten tiny tigers took tea.' How many /t/ sounds can you hear?", "মজার বাক্য: 'Ten tiny tigers took tea.' কয়টা /t/ শুনলে?")],
+      [I("Which one starts like 'tiger'?", "🌳 tree", ["🌳 tree", "🐟 fish", "🦆 duck"], "Which one starts like tiger?"),
+       I("Which one starts like 'pen'?", "🐷 pig", ["🐷 pig", "🐮 cow", "🐱 cat"], "Which one starts like pen?"),
+       I("Which one starts like 'ball'?", "🚌 bus", ["🚌 bus", "🌙 moon", "☀️ sun"], "Which one starts like ball?"),
+       I("Which one starts like 'pot'?", "🍕 pizza", ["🍌 banana", "🍕 pizza", "🍎 apple"], "Which one starts like pot?")]),
+    D("Robot talk: blending", "রোবট কথা: জোড়া দেওয়া",
+      "Hear separate sounds and join them into a word.", "আলাদা ধ্বনি শুনে জুড়ে শব্দ বানানো।",
+      [("Talk like a robot, one sound at a time: /c/ … /a/ … /t/. Your child says the word: 'cat!'",
+        "রোবটের মতো একটা একটা ধ্বনি বলুন: /c/ … /a/ … /t/। শিশু শব্দটা বলবে: 'cat!'"),
+       ("Use instructions: 'Touch your /n/-/o/-/s/ (nose)', 'Sit on the /m/-/a/-/t/ (mat)'.", "নির্দেশ দিন: 'Touch your /n/-/o/-/s/ (nose)', 'Sit on the /m/-/a/-/t/ (mat)'।"),
+       ("On the phone below, YOU say the robot sounds; your child taps the picture.", "নিচের ফোনের খেলায় রোবট-ধ্বনি আপনি বলুন; শিশু ছবিতে চাপ দেবে।")],
+      [I("Parent says: /d/ … /o/ … /g/. Which picture?", "🐶 dog", ["🐶 dog", "🐱 cat", "🐷 pig"]),
+       I("Parent says: /s/ … /u/ … /n/. Which picture?", "☀️ sun", ["🚌 bus", "☀️ sun", "🌙 moon"]),
+       I("Parent says: /p/ … /i/ … /g/. Which picture?", "🐷 pig", ["🐷 pig", "🐟 fish", "🐐 goat"]),
+       I("Parent says: /b/ … /e/ … /d/. Which picture?", "🛏️ bed", ["🚗 car", "🛏️ bed", "🎩 hat"])]),
+    D("Robot talk: splitting", "রোবট কথা: ভাগ করা",
+      "Split a short word into its sounds.", "ছোট শব্দকে ধ্বনিতে ভাগ করা।",
+      [("Now your child is the robot. You say 'sun'; your child says /s/ … /u/ … /n/, touching head, tummy, toes.",
+        "এবার শিশু রোবট। আপনি বলুন 'sun'; শিশু মাথা, পেট, পা ছুঁয়ে বলবে /s/ … /u/ … /n/।"),
+       ("Count the sounds on fingers: dog = 3 fingers, up = 2 fingers.", "আঙুলে ধ্বনি গুনুন: dog = ৩ আঙুল, up = ২ আঙুল।"),
+       ("Swap: you split, your child joins. Laugh when either of you gets it wrong!", "পালা বদল: আপনি ভাগ করুন, শিশু জোড়া দিক। ভুল হলে একসাথে হাসুন!")],
+      [I("How many sounds in 'dog'? (d-o-g)", "3", ["2", "3", "4"], "How many sounds in dog?"),
+       I("How many sounds in 'up'? (u-p)", "2", ["2", "3", "4"], "How many sounds in up?"),
+       I("How many sounds in 'cat'? (c-a-t)", "3", ["1", "2", "3"], "How many sounds in cat?"),
+       I("Which word starts with /f/?", "🐟 fish", ["🐟 fish", "🐄 cow", "🐱 cat"], "Which word starts with f, like fan?")]),
+    D("Listening party", "শোনার উৎসব",
+      "Play all the games again — and celebrate!", "সব খেলা আবার খেলা — আর উদযাপন!",
+      [("Play your child's favourite game from the two weeks.", "দুই সপ্তাহের মধ্যে শিশুর প্রিয় খেলাটা খেলুন।"),
+       ("Rhyme, clap and robot-talk the names of three family members.", "পরিবারের তিনজনের নাম দিয়ে ছড়া, তালি আর রোবট-কথা খেলুন।"),
+       ("Give a big hug or a sticker: 'You are ready for Week 1 — your first letter sounds!'",
+        "বড় করে জড়িয়ে ধরুন বা একটা স্টিকার দিন: 'তুমি সপ্তাহ ১-এর জন্য তৈরি — প্রথম অক্ষর-ধ্বনি!'")],
+      [I("Which one rhymes with 'hen'?", "🔟 ten", ["🔟 ten", "🐶 dog", "🐟 fish"], "Which one rhymes with hen?"),
+       I("Clap 'tomato'. How many claps?", "👏👏👏 3", ["👏 1", "👏👏 2", "👏👏👏 3"], "Clap tomato. How many claps?"),
+       I("Which one starts like 'sun'?", "🐍 snake", ["🐍 snake", "🐮 cow", "🦆 duck"], "Which one starts like sun?"),
+       I("Parent says: /h/ … /a/ … /t/. Which picture?", "🎩 hat", ["🎩 hat", "🐱 cat", "🛏️ bed"])]),
+]
