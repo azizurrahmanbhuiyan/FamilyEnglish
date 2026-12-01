@@ -150,9 +150,9 @@ class _GrammarScreenState extends State<GrammarScreen> {
           const SizedBox(width: 12),
           Expanded(
             child: FilledButton.icon(
-              onPressed: _busy || _ok != null ? null : _say,
-              icon: const Icon(Icons.mic),
-              label: Text(_busy ? 'Listening…' : 'Tap and speak'),
+              onPressed: _ok != null ? null : (_busy ? Speech.stopListening : _say),
+              icon: Icon(_busy ? Icons.stop : Icons.mic),
+              label: Text(_busy ? 'Done — tap when you finish' : 'Tap and speak'),
             ),
           ),
         ])
@@ -248,7 +248,7 @@ class _SpeakScreenState extends State<SpeakScreen> {
             ),
           ),
           const SizedBox(height: 10),
-          Center(child: Text(_listening ? 'Listening… speak now' : 'Tap to start', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700))),
+          Center(child: Text(_listening ? 'Listening… tap ■ when you finish' : 'Tap to start', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700))),
           if (_problem.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_problem, style: const TextStyle(color: FE.bad))),
         ] else ...[
           Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

@@ -77,7 +77,7 @@ class _ChatScreenState extends State<ChatScreen> {
   Future<void> _speak() async {
     setState(() {
       _listening = true;
-      _status = 'Listening… speak now';
+      _status = 'Listening… take your time, tap ■ when you finish';
     });
     final start = DateTime.now();
     final heard = await Speech.listen(seconds: 20);

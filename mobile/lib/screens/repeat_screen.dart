@@ -142,7 +142,7 @@ class _RepeatScreenState extends State<RepeatScreen> {
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
             child: r == null
                 ? Column(children: [
-                    Text(_listening ? 'Listening…' : 'Tap to speak', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                    Text(_listening ? 'Listening… tap ■ when you finish' : 'Tap to speak', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 10),
                     SizedBox(
                       width: 96,

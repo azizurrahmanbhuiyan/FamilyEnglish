@@ -3,7 +3,7 @@
  *  - asks for the microphone once first (some phones never show the permission box otherwise);
  *  - listens with an accent setting that suits South Asian English (en-IN), falling back to en-US;
  *  - keeps partial results, so a short answer still counts when the phone never sends a "final" one;
- *  - stops by itself after a few seconds of silence or 12 seconds in all;
+ *  - keeps listening through pauses until the learner taps ⏹ Done (or the page stops it);
  *  - shows a clear message when something goes wrong (blocked mic, no sound, no internet, wrong browser).
  */
 (function () {
@@ -73,58 +73,117 @@
     "language-not-supported": t("Switching the listening accent — please try again.", "শোনার উচ্চারণ বদলানো হলো — আবার চেষ্টা করুন।")
   };
 
+  // ---- the "Done" bar shown while listening: tap to start, speak with pauses, tap Done to finish
+  var bar = null, barText = null, current = null;
+  function showBar(rec) {
+    current = rec;
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "fe-mic-bar";
+      bar.setAttribute("role", "status");
+      bar.style.cssText = "position:fixed;left:50%;bottom:84px;transform:translateX(-50%);z-index:9998;width:min(92vw,460px);" +
+        "background:#1f2937;color:#fff;border-radius:18px;padding:10px 12px;box-shadow:0 10px 30px rgba(0,0,0,.35);" +
+        "display:flex;align-items:center;gap:10px;font:600 14px/1.35 system-ui,sans-serif";
+      bar.innerHTML = '<span style="width:12px;height:12px;border-radius:50%;background:#ef4444;flex:none;animation:feMicPulse 1s infinite"></span>' +
+        '<span style="flex:1;min-width:0"><span style="display:block">' + t("Listening… take your time", "শুনছি… সময় নিয়ে বলুন") + '</span>' +
+        '<span class="fe-mic-heard" style="display:block;font-weight:400;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span></span>' +
+        '<button type="button" style="flex:none;border:0;border-radius:12px;background:#22c55e;color:#062;padding:10px 14px;font:800 15px system-ui,sans-serif;cursor:pointer">⏹ ' +
+        t("Done", "শেষ") + '</button>';
+      var st = document.createElement("style");
+      st.textContent = "@keyframes feMicPulse{0%,100%{opacity:1}50%{opacity:.3}}";
+      document.head.appendChild(st);
+      document.body.appendChild(bar);
+      barText = bar.querySelector(".fe-mic-heard");
+      bar.querySelector("button").addEventListener("click", function () { if (current) current.stop(); });
+    }
+    barText.textContent = "";
+    bar.style.display = "flex";
+  }
+  function hideBar(rec) { if (bar && current === rec) { bar.style.display = "none"; current = null; } }
+
+  var MAX_MS = 90000;   // a safety limit; normally the learner taps Done
+
+  function finalEvent(text) {
+    var alt = { transcript: text, confidence: 0.9 };
+    var res = [alt]; res.isFinal = true; res.item = function (i) { return res[i]; };
+    var list = [res]; list.item = function (i) { return list[i]; };
+    return { resultIndex: 0, results: list };
+  }
+
   class FERecognition extends Native {
     constructor() {
       super();
       this._wantsInterim = false;
-      this._last = null;
-      this._delivered = false;
+      this._userCont = false;
       this._h = {};
       super.lang = langNow();
       super.interimResults = true;
+      super.continuous = true;
       var self = this;
       super.onresult = function (e) {
-        self._last = e;
-        clearTimeout(self._quiet);
-        if (!self.continuous) self._quiet = setTimeout(function () { try { Native.prototype.stop.call(self); } catch (x) {} }, 1800);
-        var fin = false;
-        for (var i = e.resultIndex || 0; i < e.results.length; i++) if (e.results[i].isFinal) fin = true;
-        if (self._wantsInterim) { if (self._h.result) self._h.result.call(self, e); if (fin) self._delivered = true; return; }
-        if (fin && !self._delivered && !self.continuous) { self._delivered = true; if (self._h.result) self._h.result.call(self, e); }
-        else if (fin && self.continuous && self._h.result) self._h.result.call(self, e);
+        if (self._userCont) {      // the page runs its own continuous listening: pass results through
+          var fin = false;
+          for (var i = e.resultIndex || 0; i < e.results.length; i++) if (e.results[i].isFinal) fin = true;
+          if ((self._wantsInterim || fin) && self._h.result) self._h.result.call(self, e);
+          return;
+        }
+        var parts = [];
+        for (var j = 0; j < e.results.length; j++) parts.push(e.results[j][0].transcript);
+        self._session = parts.join(" ").replace(/\s+/g, " ").trim();
+        if (barText && current === self) barText.textContent = self._committed.concat([self._session]).join(" ");
+        if (self._wantsInterim && self._h.result) self._h.result.call(self, e);
       };
       super.onerror = function (e) {
         var code = e && e.error;
+        if (!self._userCont && !self._stopping && (code === "no-speech" || code === "aborted")) return;   // a pause: keep listening
         if (code === "language-not-supported") nextLang(self.lang);
         if (code === "not-allowed") micReady = false;
-        if (code && code !== "aborted" && !(code === "no-speech" && self._last)) toast(MESSAGES[code] || t("Couldn't listen (" + code + "). Please try again.", "শুনতে পারিনি (" + code + ")। আবার চেষ্টা করুন।"));
-        if (code === "no-speech" && self._last) return;      // we have something; deliver it on end
-        if (self._h.error) self._h.error.call(self, e);
+        if (code && code !== "aborted" && code !== "no-speech") toast(MESSAGES[code] || t("Couldn't listen (" + code + "). Please try again.", "শুনতে পারিনি (" + code + ")। আবার চেষ্টা করুন।"));
+        if (!self._userCont) { self._failed = code; self._stopping = true; }
+        if (self._h.error && (self._userCont || code !== "no-speech")) self._h.error.call(self, e);
       };
       super.onend = function (e) {
-        clearTimeout(self._quiet); clearTimeout(self._cap);
-        if (!self._delivered && self._last && !self._wantsInterim && self._h.result) {
-          self._delivered = true;
-          try { self._h.result.call(self, self._last); } catch (x) { console.error(x); }
+        if (self._userCont) { if (self._h.end) self._h.end.call(self, e); return; }
+        if (self._session) { self._committed.push(self._session); self._session = ""; }
+        var long = Date.now() - self._t0 > MAX_MS;
+        if (!self._stopping && !long) {   // the browser stopped at a pause: carry on listening
+          setTimeout(function () { try { Native.prototype.start.call(self); } catch (x) { self._finish(e); } }, 60);
+          return;
         }
-        if (self._h.end) self._h.end.call(self, e);
+        self._finish(e);
       };
+    }
+    _finish(e) {
+      hideBar(this);
+      var text = this._committed.join(" ").replace(/\s+/g, " ").trim();
+      if (text && !this._aborted && !this._failed && this._h.result) {
+        try { this._h.result.call(this, finalEvent(text)); } catch (x) { console.error(x); }
+      } else if (!text && !this._aborted && !this._failed) {
+        toast(MESSAGES["no-speech"]);
+      }
+      if (this._h.end) this._h.end.call(this, e || {});
     }
     set lang(v) { super.lang = (!v || /^en/i.test(v)) ? langNow() : v; }
     get lang() { return super.lang; }
     set interimResults(v) { this._wantsInterim = !!v; super.interimResults = true; }
     get interimResults() { return this._wantsInterim; }
+    set continuous(v) { this._userCont = !!v; super.continuous = true; }
+    get continuous() { return this._userCont; }
     set onresult(f) { this._h.result = f; } get onresult() { return this._h.result; }
     set onerror(f) { this._h.error = f; } get onerror() { return this._h.error; }
     set onend(f) { this._h.end = f; } get onend() { return this._h.end; }
+    stop() { this._stopping = true; try { Native.prototype.stop.call(this); } catch (x) {} }
+    abort() { this._stopping = true; this._aborted = true; try { Native.prototype.abort.call(this); } catch (x) {} }
     start() {
       var self = this;
-      this._last = null; this._delivered = false;
+      this._committed = []; this._session = ""; this._stopping = false; this._aborted = false; this._failed = "";
+      this._t0 = Date.now();
       try { window.speechSynthesis && speechSynthesis.cancel(); } catch (x) {}
+      if (current && current !== this) { try { current.stop(); } catch (x) {} }
       var go = function () {
         try { Native.prototype.start.call(self); }
         catch (x) { try { Native.prototype.abort.call(self); } catch (y) {} setTimeout(function () { try { Native.prototype.start.call(self); } catch (z) {} }, 250); }
-        if (!self.continuous) self._cap = setTimeout(function () { try { Native.prototype.stop.call(self); } catch (x) {} }, 12000);
+        if (!self._userCont) showBar(self);
       };
       if (micReady) return go();
       primeMic().then(go, function (err) {

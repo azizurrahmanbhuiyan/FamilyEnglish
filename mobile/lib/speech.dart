@@ -59,11 +59,14 @@ class Speech {
     return _sttReady == true;
   }
 
-  /// Listen once and return what was heard, or null (then [lastProblem] says why).
+  /// Listen until the learner taps stop, and return everything they said (or null: [lastProblem] says why).
   ///
-  /// 📘 LEARN: we keep the words as they arrive (partial results). When the phone says it has
-  /// stopped — the learner paused, tapped stop, or time ran out — we use the last words we got,
-  /// so a short answer like "sure" is never lost.
+  /// 📘 LEARN: phones stop listening by themselves after a short pause. Learners need time to think,
+  /// so when the phone stops we save the words and start listening again, until the learner taps
+  /// the stop button (stopListening) or [maxSeconds] pass. All the pieces are joined at the end.
+  static const int maxSeconds = 90;
+  static bool _stopRequested = false;
+
   static Future<Heard?> listen({int seconds = 8}) async {
     lastProblem = null;
     if (!await canListen()) {
@@ -71,48 +74,100 @@ class Speech {
       return null;
     }
     await _tts.stop(); // the tutor's voice must not talk over the learner
+    _stopRequested = false;
     final done = Completer<Heard?>();
-    String words = '';
+    final parts = <String>[];
+    String current = '';
     double? confidence;
+    bool active = false;
+    final started = DateTime.now();
+
     void finish() {
       if (done.isCompleted) return;
-      if (words.trim().isEmpty) {
+      if (current.trim().isNotEmpty) parts.add(current.trim());
+      current = '';
+      final words = parts.join(' ').trim();
+      if (words.isEmpty) {
         lastProblem ??= "I didn't hear you. Tap the mic, wait for the beep, then speak.";
         done.complete(null);
       } else {
-        done.complete(Heard(words.trim(), confidence));
+        done.complete(Heard(words, confidence));
       }
     }
 
+    late Future<void> Function() startOnce;
+
+    void segmentEnded() {
+      if (!active || done.isCompleted) return;
+      active = false;
+      if (current.trim().isNotEmpty) {
+        parts.add(current.trim());
+        current = '';
+      }
+      final tooLong = DateTime.now().difference(started).inSeconds >= maxSeconds;
+      if (_stopRequested || tooLong) {
+        finish();
+      } else {
+        // A pause: keep listening until the learner taps stop.
+        Future.delayed(const Duration(milliseconds: 200), () {
+          if (done.isCompleted) return;
+          if (_stopRequested) {
+            finish();
+          } else {
+            startOnce();
+          }
+        });
+      }
+    }
+
+    startOnce = () async {
+      current = '';
+      active = true;
+      try {
+        await _stt.listen(
+          localeId: (_locale == null || _locale!.isEmpty) ? null : _locale,
+          listenFor: const Duration(seconds: maxSeconds),
+          pauseFor: const Duration(seconds: 30),
+          listenOptions: SpeechListenOptions(
+              partialResults: true, cancelOnError: false, listenMode: ListenMode.dictation),
+          onResult: (SpeechRecognitionResult r) {
+            current = r.recognizedWords;
+            if (r.hasConfidenceRating && r.confidence > 0) confidence = r.confidence;
+          },
+        );
+      } catch (_) {
+        active = false;
+        finish();
+      }
+    };
+
     _onStatus = (s) {
-      if (s == 'done' || s == 'notListening') Future.delayed(const Duration(milliseconds: 800), finish);
+      if (s == 'done' || s == 'notListening') segmentEnded();
     };
     _onError = (e) {
       if (e.contains('network')) {
         lastProblem = 'Listening needs the internet on this phone. Check your connection.';
+        _stopRequested = true;
       } else if (e.contains('permission')) {
         lastProblem = 'The microphone is not allowed. Allow it in Settings → Apps → FamilyEnglish → Permissions.';
+        _stopRequested = true;
       }
-      finish();
+      segmentEnded(); // "no match" or "speech timeout" are just pauses: keep listening
     };
-    await _stt.listen(
-      localeId: (_locale == null || _locale!.isEmpty) ? null : _locale,
-      listenFor: Duration(seconds: seconds),
-      pauseFor: const Duration(seconds: 4),
-      listenOptions: SpeechListenOptions(partialResults: true, cancelOnError: false),
-      onResult: (SpeechRecognitionResult r) {
-        words = r.recognizedWords;
-        if (r.hasConfidenceRating && r.confidence > 0) confidence = r.confidence;
-        if (r.finalResult) finish();
-      },
-    );
+
+    await startOnce();
     // Safety net: never wait forever.
-    return done.future.timeout(Duration(seconds: seconds + 4), onTimeout: () async {
+    return done.future.timeout(const Duration(seconds: maxSeconds + 10), onTimeout: () async {
+      _stopRequested = true;
       await _stt.stop();
       finish();
       return done.future;
     });
   }
 
-  static Future<void> stopListening() => _stt.stop();
+  /// The learner tapped stop: finish and use everything heard so far.
+  static Future<void> stopListening() async {
+    _stopRequested = true;
+    await _stt.stop();
+  }
 }
