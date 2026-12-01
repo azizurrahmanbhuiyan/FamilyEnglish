@@ -2,12 +2,23 @@
 {% block title %}{% tr "Create your family account" "পারিবারিক অ্যাকাউন্ট খুলুন" %}{% endblock %}
 {% block content %}
 <div class="mx-auto max-w-md s-card is-pad">
+  <div class="mb-5 grid grid-cols-2 gap-2 rounded-2xl border p-1 text-center text-sm font-bold" role="tablist">
+    <a href="?code=0" role="tab" class="rounded-xl px-2 py-2 {% if not code_mode %}bg-sky-500 text-white{% else %}s-muted{% endif %}">🛒 {% tr "New family · Buy now" "নতুন পরিবার · এখন কিনুন" %}</a>
+    <a href="?code=1" role="tab" class="rounded-xl px-2 py-2 {% if code_mode %}bg-sky-500 text-white{% else %}s-muted{% endif %}">🔑 {% tr "I have a family code" "আমার ফ্যামিলি কোড আছে" %}</a>
+  </div>
+  {% if code_mode %}
+  <h1 class="text-3xl font-extrabold">{% tr "Join your family" "আপনার পরিবারে যুক্ত হোন" %}</h1>
+  <p class="mt-1 s-sub">{% tr "Type the family code from the person who bought the plan. You get your own login, and everything in their plan opens for you — no payment." "প্ল্যান যিনি কিনেছেন তাঁর কাছ থেকে পাওয়া ফ্যামিলি কোড লিখুন। আপনি নিজের লগইন পাবেন, আর তাঁর প্ল্যানের সব কিছু আপনার জন্য খুলবে — কোনো পেমেন্ট লাগবে না।" %}</p>
+  {% else %}
   <h1 class="text-3xl font-extrabold">{% tr "Create your family account" "পারিবারিক অ্যাকাউন্ট খুলুন" %}</h1>
   <p class="mt-1 s-sub">{% tr "Any adult can open it — father, mother, grandparent or elder. You'll add the learners next." "যেকোনো প্রাপ্তবয়স্ক খুলতে পারেন — বাবা, মা, দাদা-দাদি। এরপর শিক্ষার্থী যোগ করবেন।" %}</p>
-  {% if free_days %}<p class="mt-4 rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">🎁 {% tr free_en free_bn %}{% tr ": every level, course and lesson for the whole family." ": পুরো পরিবারের জন্য সব লেভেল, কোর্স ও পাঠ।" %}</p>{% endif %}
-  {% if inviter %}<p class="mt-4 rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">{% tr "Invited by" "আমন্ত্রণ করেছেন" %} {{ inviter.name }} — +{{ extra_days }} {% tr "days of the full family plan, free" "দিন পুরো ফ্যামিলি প্ল্যান, ফ্রি" %}.</p>{% endif %}
+  {% endif %}
+  {% if free_days and not code_mode %}<p class="mt-4 rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">🎁 {% tr free_en free_bn %}{% tr ": every level, course and lesson for the whole family." ": পুরো পরিবারের জন্য সব লেভেল, কোর্স ও পাঠ।" %}</p>{% endif %}
+  {% if inviter and not code_mode %}<p class="mt-4 rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">{% tr "Invited by" "আমন্ত্রণ করেছেন" %} {{ inviter.name }} — +{{ extra_days }} {% tr "days of the full family plan, free" "দিন পুরো ফ্যামিলি প্ল্যান, ফ্রি" %}.</p>{% endif %}
   <form method="post" class="mt-6" id="signup-form">{% csrf_token %}
     {% if form.non_field_errors %}<div class="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{{ form.non_field_errors }}</div>{% endif %}
+    <input type="hidden" name="mode" value="{% if code_mode %}code{% else %}new{% endif %}">
+    {% if code_mode %}{% include "world/_field.html" with f=form.family_code %}{% endif %}
     {% include "world/_field.html" with f=form.language %}
     {% include "world/_field.html" with f=form.country %}
     <div class="mb-4">
@@ -23,10 +34,10 @@
     {% include "world/_field.html" with f=form.email %}
     {% include "world/_field.html" with f=form.password1 %}
     {% include "world/_field.html" with f=form.password2 %}
-    <details class="mb-4"><summary class="cursor-pointer text-sm font-bold text-sky-300">{% tr "More (optional)" "আরও (ঐচ্ছিক)" %}</summary>
-      <div class="mt-3">{% include "world/_field.html" with f=form.family_name %}{% include "world/_field.html" with f=form.relation %}</div></details>
+    {% if not code_mode %}<details class="mb-4"><summary class="cursor-pointer text-sm font-bold text-sky-300">{% tr "More (optional)" "আরও (ঐচ্ছিক)" %}</summary>
+      <div class="mt-3">{% include "world/_field.html" with f=form.family_name %}{% include "world/_field.html" with f=form.relation %}</div></details>{% endif %}
     <p class="mb-4 text-sm s-muted">🔒 {% if sms_on %}{% tr "We will send a 6-digit code to your email and mobile to confirm it's you." "নিশ্চিত করতে আপনার ইমেইল ও মোবাইলে ৬ সংখ্যার কোড পাঠাব।" %}{% else %}{% tr "We will send a 6-digit code to your email to confirm it's you." "নিশ্চিত করতে আপনার ইমেইলে ৬ সংখ্যার কোড পাঠাব।" %}{% endif %}</p>
-    <button class="s-btn is-block">{% tr "Create account" "অ্যাকাউন্ট খুলুন" %}</button>
+    <button class="s-btn is-block">{% if code_mode %}{% tr "Join my family" "পরিবারে যুক্ত হোন" %}{% else %}{% tr "Create account" "অ্যাকাউন্ট খুলুন" %}{% endif %}</button>
   </form>
   <p class="mt-4 text-center text-sm s-muted">{% tr "Already have one?" "আগেই আছে?" %} <a class="font-bold text-sky-300" href="{% url 'core:login' %}">{% tr "Sign in" "সাইন ইন" %}</a></p>
 </div>

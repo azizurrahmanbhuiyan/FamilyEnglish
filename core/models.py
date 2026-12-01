@@ -82,6 +82,12 @@ class Family(models.Model):
     # Refer & earn: a family that joins with this code gets a longer trial, and when it
     # first pays, the family that invited it gets free days.
     referral_code = models.CharField(max_length=12, unique=True, null=True, blank=True)
+    # Family code: made when the family first pays and emailed to the purchaser. Up to JOIN_CODE_USES
+    # other people sign up with it and join this family with their own login. Uses never go back down
+    # (no replacing members), and the code is never changed.
+    join_code = models.CharField(max_length=12, unique=True, null=True, blank=True)
+    join_uses = models.PositiveSmallIntegerField(default=0)
+    join_code_sent_at = models.DateTimeField(null=True, blank=True)
     referred_by = models.ForeignKey("self", on_delete=models.SET_NULL, null=True, blank=True,
                                     related_name="referrals")
     referral_rewarded = models.BooleanField(default=False,
@@ -105,6 +111,36 @@ class Family(models.Model):
             code = "FE" + "".join(secrets.choice(alphabet) for _ in range(6))
             if not Family.objects.filter(referral_code=code).exists():
                 return code
+
+    JOIN_CODE_USES = 5
+    JOIN_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"   # no 0/O or 1/I, easy to read out
+
+    @staticmethod
+    def clean_join_code(raw):
+        s = "".join(ch for ch in (raw or "").upper() if ch.isalnum())
+        if s.startswith("FAM"):
+            s = s[3:]
+        return f"FAM-{s}" if s else ""
+
+    def ensure_join_code(self, send=True):
+        """Create the family code (once) and email it to the purchaser."""
+        if not self.join_code:
+            while True:
+                code = "FAM-" + "".join(secrets.choice(self.JOIN_ALPHABET) for _ in range(6))
+                if not Family.objects.filter(join_code=code).exists():
+                    break
+            self.join_code = code
+            self.save(update_fields=["join_code"])
+        if send and not self.join_code_sent_at:
+            from core.mail_codes import send_family_code
+            if send_family_code(self):
+                self.join_code_sent_at = timezone.now()
+                self.save(update_fields=["join_code_sent_at"])
+        return self.join_code
+
+    @property
+    def join_left(self):
+        return max(0, self.JOIN_CODE_USES - self.join_uses)
 
     def add_free_days(self, days):
         """Extend paid access by `days` from today or from the current end date."""
@@ -195,6 +231,9 @@ class Learner(models.Model):
                                 help_text="Optional 4-digit picture code for the profile")
     daily_limit_minutes = models.PositiveSmallIntegerField(default=30)
     created_at = models.DateTimeField(auto_now_add=True)
+    # Set for a family member who joined with the family code: their own login, their own profile only.
+    account = models.OneToOneField(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                   related_name="own_learner")
     # Leagues show only the avatar and this nickname to other families (never the real name).
     nickname = models.CharField(max_length=24, blank=True,
                                 help_text="Shown to other families in leagues instead of the name")
@@ -298,6 +337,7 @@ class PaymentRequest(models.Model):
         self.family.save()
         self.status = self.Status.CONFIRMED
         self.save()
+        self.family.ensure_join_code()   # the family code goes to the purchaser's email
         # Refer & earn: the family that invited this one gets free days on its first payment,
         # and a commission on every confirmed payment (paid out by bKash after a hold period).
         fam = self.family

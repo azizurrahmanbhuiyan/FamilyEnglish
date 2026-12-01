@@ -46,7 +46,7 @@ def login(request):
     token, _ = Token.objects.get_or_create(user=user)
     request.user = user
     family = family_of(request)
-    return Response({"token": token.key, "family": _family(family), "learners": _learners(family)})
+    return Response({"token": token.key, "family": _family(family), "learners": _learners(family, request.user)})
 
 
 @api_view(["POST"])
@@ -61,15 +61,17 @@ def _family(family):
             "paid_until": family.paid_until.isoformat() if family.paid_until else None}
 
 
-def _learners(family):
-    return [{"id": l.id, "name": l.name, "avatar": l.avatar, "role": l.role, "track": l.track} for l in family.learners.all()]
+def _learners(family, user=None):
+    from core.utils import visible_learners
+    qs = visible_learners(user, family) if user is not None else family.learners.all()
+    return [{"id": l.id, "name": l.name, "avatar": l.avatar, "role": l.role, "track": l.track} for l in qs]
 
 
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def me(request):
     family = family_of(request)
-    return Response({"family": _family(family), "learners": _learners(family)})
+    return Response({"family": _family(family), "learners": _learners(family, request.user)})
 
 
 # ------------------------------------------------------------------ Today

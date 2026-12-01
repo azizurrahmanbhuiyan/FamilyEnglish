@@ -303,3 +303,85 @@ class ManualActivationTests(TestCase):
         self.u.refresh_from_db()
         self.assertTrue(self.u.is_active)
         self.assertEqual(Family.objects.filter(owner=self.u).count(), 1)
+
+
+class NoPasswordSuggestionTests(TestCase):
+    def test_signup_password_fields_turn_off_suggestions(self):
+        from world.forms import GlobalSignupForm
+        f = GlobalSignupForm()
+        for name in ("password1", "password2"):
+            self.assertEqual(f.fields[name].widget.attrs.get("autocomplete"), "off")
+
+
+class FamilyCodeTests(TestCase):
+    """The purchaser gets a family code by email when paying; 5 people can join with it, then it stops."""
+
+    def setUp(self):
+        from core.models import PaymentRequest, Plan
+        self.owner = User.objects.create_user("buyer@example.com", "buyer@example.com", "very-safe-pass-9", first_name="Rahim")
+        self.fam = Family.objects.create(name="Rahim family", owner=self.owner, country="BD")
+        mail.outbox.clear()
+        PaymentRequest.objects.create(family=self.fam, paid_by=self.owner, plan=Plan.YEAR, amount_bdt=3200,
+                                      method="bkash", transaction_id="TX1").confirm()
+        self.fam.refresh_from_db()
+
+    def join(self, n, code=None):
+        self.client.logout()
+        data = {**SIGNUP, "email": f"member{n}@example.com", "first_name": f"Member{n}", "language": "bn",
+                "country": "BD", "phone": f"0171{n:07d}", "family_code": code or self.fam.join_code.lower().replace("-", " "),
+                "mode": "code"}
+        r = self.client.post(reverse("core:signup") + "?code=1", data)
+        if r.status_code != 302:
+            return r
+        return self.client.post(reverse("world:verify"), {"code": code_from_mail()})
+
+    def test_code_is_emailed_to_the_purchaser_on_payment(self):
+        self.assertRegex(self.fam.join_code, r"^FAM-[A-HJ-NP-Z2-9]{6}$")
+        self.assertIsNotNone(self.fam.join_code_sent_at)
+        m = [x for x in mail.outbox if "family code" in x.subject][0]
+        self.assertEqual(m.to, ["buyer@example.com"])
+        self.assertIn(self.fam.join_code, m.body)
+
+    def test_five_members_join_then_the_code_stops(self):
+        for n in range(1, 6):
+            r = self.join(n)
+            self.assertEqual(r.status_code, 302, n)
+            u = User.objects.get(email=f"member{n}@example.com")
+            self.assertEqual(u.own_learner.family, self.fam)
+            self.assertFalse(Family.objects.filter(owner=u).exists())
+        self.fam.refresh_from_db()
+        self.assertEqual((self.fam.join_uses, self.fam.join_left), (5, 0))
+        r = self.join(6)
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "already been used 5 times")
+        self.assertFalse(User.objects.filter(email="member6@example.com").exists())
+
+    def test_wrong_code_and_no_replacement(self):
+        r = self.join(1, code="FAM-AAAAAA")
+        self.assertContains(r, "not right")
+        self.join(2)
+        member = User.objects.get(email="member2@example.com")
+        # the purchaser can't delete a member's profile to free the slot
+        self.client.force_login(self.owner)
+        self.client.post(reverse("core:learner_delete", args=[member.own_learner.pk]))
+        self.assertTrue(type(member.own_learner).objects.filter(pk=member.own_learner.pk).exists())
+        self.fam.refresh_from_db()
+        self.assertEqual(self.fam.join_uses, 1)
+
+    def test_member_sees_only_their_own_profile_and_cannot_pay(self):
+        from core.models import Learner
+        kid = Learner.objects.create(family=self.fam, name="Kid", birth_year=2016)
+        self.join(3)
+        member = User.objects.get(email="member3@example.com")
+        self.client.force_login(member)
+        self.assertRedirects(self.client.get(reverse("core:profiles")), reverse("studio:today"), fetch_redirect_response=False)
+        self.assertEqual(self.client.get(reverse("core:choose", args=[kid.pk])).status_code, 404)
+        self.assertRedirects(self.client.get(reverse("core:pay")), reverse("studio:today"), fetch_redirect_response=False)
+        self.assertRedirects(self.client.get(reverse("core:family")), reverse("studio:today"), fetch_redirect_response=False)
+        self.assertTrue(member.own_learner.family.has_full_access)
+
+    def test_purchaser_sees_code_on_family_page(self):
+        self.client.force_login(self.owner)
+        r = self.client.get(reverse("core:family"))
+        self.assertContains(r, self.fam.join_code)
+        self.assertContains(r, "5 of 5 uses left")

@@ -97,6 +97,7 @@
   <script>(function(){var h=document.querySelector(".fe-top-title");if(h&&!h.textContent.trim()){h.textContent=document.title.split(" · ")[0];}})();</script>
   <script>try{var z=Intl.DateTimeFormat().resolvedOptions().timeZone;if(z&&document.cookie.indexOf("fe_tz=")<0){document.cookie="fe_tz="+z+";path=/;max-age=31536000;samesite=lax";if(z==="Asia/Dhaka"&&document.querySelector("[data-usd='1']"))location.reload();}}catch(e){}</script>
   <script src="{% static 'js/mic.js' %}"></script>
+  <script src="{% static 'js/password-eye.js' %}" defer></script>
   <script src="{% static 'js/speech.js' %}"></script>
   {% block scripts %}{% endblock %}
 </body>

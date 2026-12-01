@@ -74,7 +74,7 @@ def reset(request):
     token = Token.objects.create(user=user)
     request.user = user
     family = family_of(request)
-    return Response({"token": token.key, "family": _family(family), "learners": _learners(family)})
+    return Response({"token": token.key, "family": _family(family), "learners": _learners(family, request.user)})
 
 
 @api_view(["POST"])

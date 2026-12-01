@@ -1,4 +1,5 @@
 from django import forms
+from django.conf import settings
 from django.contrib.auth import get_user_model
 
 from core.forms import INPUT, SignupForm
@@ -19,8 +20,9 @@ class GlobalSignupForm(SignupForm):
     language = forms.ChoiceField()
     country = forms.ChoiceField()
     phone = forms.CharField(max_length=20)
+    family_code = forms.CharField(max_length=16, required=False)
 
-    field_order = ["language", "country", "phone", "first_name", "email", "password1", "password2", "family_name", "relation"]
+    field_order = ["family_code", "language", "country", "phone", "first_name", "email", "password1", "password2", "family_name", "relation"]
 
     def __init__(self, *args, lang="en", **kwargs):
         super().__init__(*args, **kwargs)
@@ -31,6 +33,7 @@ class GlobalSignupForm(SignupForm):
             "language": "Language", "country": "Country", "phone": "Mobile number", "first_name": "Your name",
             "email": "Email", "password1": "Password", "password2": "Password again",
             "family_name": "Family name (optional)", "relation": "You are the (optional)",
+            "family_code": "Family code",
         }
         for name, label in labels.items():
             if name in self.fields:
@@ -38,8 +41,32 @@ class GlobalSignupForm(SignupForm):
                 self.fields[name].help_text = ""
         self.fields["phone"].widget.attrs.update({"inputmode": "tel", "autocomplete": "tel-national", "class": INPUT})
         self.fields["email"].widget.attrs.update({"autocomplete": "email"})
+        # No "use a suggested strong password" pop-up: families choose a password they can remember.
+        for f in ("password1", "password2"):
+            if f in self.fields:
+                self.fields[f].widget.attrs.update({"autocomplete": "off", "data-lpignore": "true", "data-1p-ignore": "true"})
         for f in ("language", "country"):
             self.fields[f].widget.attrs["class"] = INPUT
+        self.fields["family_code"].widget.attrs.update({"class": INPUT + " uppercase tracking-widest", "placeholder": "FAM-XXXXXX",
+                                                        "autocapitalize": "characters", "autocomplete": "off", "spellcheck": "false"})
+
+    def clean_family_code(self):
+        """Empty for a new family. Otherwise the code must exist, belong to a paid family, and have uses left."""
+        from core.models import Family
+        raw = self.cleaned_data.get("family_code", "")
+        if not raw.strip():
+            return ""
+        code = Family.clean_join_code(raw)
+        fam = Family.objects.filter(join_code=code).first()
+        if not fam:
+            raise forms.ValidationError(_t("This family code is not right. Check it with the person who bought the plan.", self.lang))
+        if not fam.is_paid_active:
+            raise forms.ValidationError(_t("This family's plan has ended. Ask the person who bought it to renew it.", self.lang))
+        if fam.join_left <= 0:
+            raise forms.ValidationError(_t("This family code has already been used 5 times, so it can't be used any more.", self.lang))
+        if fam.learners.count() >= settings.FAMILY_MAX_LEARNERS:
+            raise forms.ValidationError(_t("This family already has the most learners a plan allows.", self.lang))
+        return code
 
     def clean_email(self):
         email = self.cleaned_data["email"].lower().strip()

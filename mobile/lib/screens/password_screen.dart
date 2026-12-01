@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 
 import '../state.dart';
 import '../theme.dart';
+import '../widgets/password_field.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   final String email;
@@ -74,11 +75,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 keyboardType: TextInputType.number,
                 maxLength: 6,
                 decoration: const InputDecoration(labelText: '6-digit code')),
-            TextField(
-                controller: _password,
-                obscureText: true,
-                decoration: const InputDecoration(labelText: 'New password (at least 8 characters)'),
-                onSubmitted: (_) => _save()),
+            PasswordField(controller: _password, label: 'New password (at least 8 characters)', onSubmitted: (_) => _save()),
           ],
           if (_info != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_info!, style: const TextStyle(color: FE.mint))),
           if (_error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_error!, style: const TextStyle(color: FE.coral))),
@@ -107,8 +104,8 @@ Future<void> showChangePassword(BuildContext context) {
       builder: (ctx, setState) => AlertDialog(
         title: const Text('Change password'),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: old, obscureText: true, decoration: const InputDecoration(labelText: 'Current password')),
-          TextField(controller: fresh, obscureText: true, decoration: const InputDecoration(labelText: 'New password (at least 8)')),
+          PasswordField(controller: old, label: 'Current password'),
+          PasswordField(controller: fresh, label: 'New password (at least 8)'),
           if (error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(error!, style: const TextStyle(color: FE.coral))),
         ]),
         actions: [

@@ -10,7 +10,7 @@ from rest_framework.exceptions import NotFound, PermissionDenied
 from rest_framework.permissions import BasePermission
 
 from core.models import Learner
-from core.utils import get_family
+from core.utils import get_family, visible_learners
 
 
 def family_of(request):
@@ -25,7 +25,7 @@ def learner_of(request):
     raw = request.headers.get("X-Learner") or request.query_params.get("learner")
     if not raw or not str(raw).isdigit():
         raise NotFound("Choose a learner: send the X-Learner header.")
-    learner = Learner.objects.filter(pk=int(raw), family=family).first()
+    learner = visible_learners(request.user, family).filter(pk=int(raw)).first()
     if not learner:
         raise NotFound("That learner is not in your family.")
     request.family, request.learner = family, learner

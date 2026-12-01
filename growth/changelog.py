@@ -3,6 +3,13 @@
 from datetime import date
 
 CHANGES = [
+    {"date": date(2026, 12, 1), "tag": "Family", "title": "Family code: 5 family members get their own login",
+     "title_bn": "ফ্যামিলি কোড: পরিবারের ৫ জন পাবেন নিজের লগইন",
+     "items": [
+         "When you buy a plan, we email you a family code. Up to 5 family members sign up with it ('I have a family code') and get their own login inside your plan — no extra payment.",
+         "Each member sees only their own learning. The code works 5 times in all.",
+         "Every password box now has an eye button to show what you typed.",
+     ]},
     {"date": date(2026, 12, 1), "tag": "Plans", "title": "New plans: 1, 3, 6 and 12 months, and a free first month",
      "title_bn": "নতুন প্ল্যান: ১, ৩, ৬ ও ১২ মাস, আর প্রথম মাস ফ্রি",
      "items": [

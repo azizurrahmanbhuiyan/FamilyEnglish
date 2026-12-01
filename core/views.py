@@ -16,7 +16,7 @@ from .forms import (INPUT, FamilyForm, LearnerForm, ManagerForm, PaymentForm, Pi
                     SignupForm)
 from . import sslcommerz
 from .models import PAID_PLANS, PLAN_PRICES_BDT, PLAN_PRICES_USD, Family, FamilyManager, Learner, PaymentRequest, Plan, plan_cards, plan_price
-from .utils import family_required, get_family
+from .utils import family_required, get_family, member_learner, owner_only, visible_learners
 
 
 class EmailAuthForm(AuthenticationForm):
@@ -103,6 +103,10 @@ def family_create(request):
 
 @family_required
 def profiles(request):
+    own = member_learner(request.user)
+    if own:
+        request.session["learner_id"] = own.pk
+        return redirect("studio:today")
     learners = request.family.learners.all()
     if not learners:
         return redirect("core:learner_add")
@@ -111,7 +115,7 @@ def profiles(request):
 
 @family_required
 def choose_learner(request, pk):
-    learner = get_object_or_404(Learner, pk=pk, family=request.family)
+    learner = get_object_or_404(visible_learners(request.user, request.family), pk=pk)
     if learner.pin_hash:
         form = PinForm(request.POST or None)
         if request.method == "POST" and form.is_valid():
@@ -124,7 +128,7 @@ def choose_learner(request, pk):
     return redirect("studio:today")
 
 
-@family_required
+@owner_only
 def learner_add(request):
     if request.family.learners.count() >= settings.FAMILY_MAX_LEARNERS:
         messages.warning(request, f"A family can have up to {settings.FAMILY_MAX_LEARNERS} learners.")
@@ -142,19 +146,23 @@ def learner_add(request):
 
 @family_required
 def learner_edit(request, pk):
-    learner = get_object_or_404(Learner, pk=pk, family=request.family)
+    learner = get_object_or_404(visible_learners(request.user, request.family), pk=pk)
     form = LearnerForm(request.POST or None, instance=learner)
     if request.method == "POST" and form.is_valid():
         form.save()
         messages.success(request, "Profile saved.")
-        return redirect("core:family")
+        return redirect("studio:today" if member_learner(request.user) else "core:family")
     return render(request, "core/learner_form.html", {"form": form, "learner": learner})
 
 
 @require_POST
-@family_required
+@owner_only
 def learner_delete(request, pk):
     learner = get_object_or_404(Learner, pk=pk, family=request.family)
+    if learner.account_id:
+        messages.error(request, "This person joined with your family code and has their own login, so their profile "
+                                "can't be removed. / এই সদস্য ফ্যামিলি কোড দিয়ে যুক্ত হয়েছেন, তাই প্রোফাইলটি মুছা যাবে না।")
+        return redirect("core:family")
     if request.session.get("learner_id") == learner.id:
         request.session.pop("learner_id")
     learner.delete()
@@ -162,7 +170,7 @@ def learner_delete(request, pk):
     return redirect("core:family")
 
 
-@family_required
+@owner_only
 def family(request):
     """Parent dashboard: every learner's levels, plan progress and streak."""
     fam = request.family
@@ -187,12 +195,13 @@ def family(request):
         "managers": fam.memberships.select_related("user"),
         "manager_form": ManagerForm(),
         "is_owner": fam.owner_id == request.user.id,
+        "join_code": fam.ensure_join_code() if (fam.owner_id == request.user.id and fam.is_paid_active) else fam.join_code,
         "can_add": fam.learners.count() < settings.FAMILY_MAX_LEARNERS,
     })
 
 
 @require_POST
-@family_required
+@owner_only
 def manager_add(request):
     fam = request.family
     if fam.owner_id != request.user.id:
@@ -214,7 +223,7 @@ def manager_add(request):
 
 
 @require_POST
-@family_required
+@owner_only
 def manager_remove(request, pk):
     fam = request.family
     if fam.owner_id == request.user.id:
@@ -223,7 +232,7 @@ def manager_remove(request, pk):
     return redirect("core:family")
 
 
-@family_required
+@owner_only
 def pay(request):
     """Any adult in the family can pay for the whole family (manual bKash/Nagad for now)."""
     fam = request.family
@@ -254,7 +263,7 @@ def pay(request):
     })
 
 
-@family_required
+@owner_only
 @require_POST
 def pay_online(request):
     """Start an SSLCommerz payment (card, mobile banking, internet banking)."""
@@ -366,8 +375,10 @@ def password(request):
     reset = bool(request.session.get("may_set_password")) or not user.has_usable_password()
     Form = SetPasswordForm if reset else PasswordChangeForm
     form = Form(user, request.POST or None)
-    for f in form.fields.values():
+    for name, f in form.fields.items():
         f.widget.attrs.setdefault("class", INPUT)
+        if name.startswith("new_password"):   # no browser "suggested strong password" pop-up
+            f.widget.attrs.update({"autocomplete": "off", "data-lpignore": "true", "data-1p-ignore": "true"})
     if request.method == "POST" and form.is_valid():
         form.save()
         update_session_auth_hash(request, user)

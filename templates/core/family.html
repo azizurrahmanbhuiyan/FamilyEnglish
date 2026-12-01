@@ -27,6 +27,23 @@
   <a href="{% url 'core:pay' %}" class="btn-primary ml-auto">{% if family.is_paid_active %}Extend plan{% else %}Get the family plan · from ৳399/month{% endif %}</a>
 </div>
 
+{% if is_owner %}
+<div class="mt-4 card flex flex-wrap items-center gap-4 p-5">
+  <div class="text-3xl">🔑</div>
+  {% if join_code %}
+  <div class="min-w-0 flex-1">
+    <p class="text-sm font-bold uppercase tracking-wide text-stone-400">Family code · ফ্যামিলি কোড</p>
+    <p class="font-display text-3xl font-bold tracking-widest" id="fam-code">{{ join_code }}</p>
+    <p class="text-sm text-stone-500">{{ family.join_left }} of {{ family.JOIN_CODE_USES }} uses left. Family members sign up at <b>familyenglish.global/signup</b> → “I have a family code” and get their own login inside your plan. Each use counts once and can't be undone.
+      <br>বাকি ব্যবহার: {{ family.join_left }}/{{ family.JOIN_CODE_USES }}। পরিবারের সদস্যরা সাইন-আপ পাতায় “আমার ফ্যামিলি কোড আছে” চেপে কোডটি দেবেন। প্রতিটি ব্যবহার একবার গণনা হয়, ফেরত হয় না।</p>
+  </div>
+  <button type="button" class="btn-ghost" onclick="navigator.clipboard && navigator.clipboard.writeText('{{ join_code }}').then(()=>{this.textContent='✓ Copied'})">Copy</button>
+  {% else %}
+  <p class="text-sm text-stone-500">Buy a plan to get your <b>family code</b>: up to 5 family members can use it to get their own login. · প্ল্যান কিনলে <b>ফ্যামিলি কোড</b> পাবেন: পরিবারের ৫ জন পর্যন্ত নিজের লগইন পাবেন।</p>
+  {% endif %}
+</div>
+{% endif %}
+
 <h2 class="mt-10 font-display text-2xl font-bold">Learners</h2>
 <div class="mt-4 grid gap-4 md:grid-cols-2">
   {% for r in rows %}
